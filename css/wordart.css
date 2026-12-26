@@ -1,0 +1,100 @@
+/*
+ * PaperJam Publisher 2005 : WordJam (gallery dialog, text dialog, shape picker, floating toolbar).
+ * All classes start with .pj-wa-. The shared look (.pj-btn, .pj-gallery, ...) comes from css/xp.css.
+ */
+
+/* ---------- WordJam Gallery dialog ---------- */
+.pj-wa-gallery-body { display: flex; flex-direction: column; gap: 6px; }
+.pj-gallery.pj-wa-gallery {
+  display: grid; grid-template-columns: repeat(6, 104px); grid-auto-rows: 68px; gap: 3px;
+  padding: 5px; width: 651px; height: auto; overflow: hidden; box-sizing: border-box;
+  background: #fff; border: 1px solid #7f9db9; outline: none; align-content: start;
+}
+.pj-gallery-item.pj-wa-tile {
+  display: flex; align-items: center; justify-content: center; width: 104px; height: 68px; margin: 0; padding: 0;
+  box-sizing: border-box; border: 1px solid #d5d2c4; outline: 2px solid transparent; outline-offset: -1px;
+  background: #fff; cursor: default; overflow: hidden;
+}
+.pj-gallery-item.pj-wa-tile:hover { border-color: #ffb85a; }
+.pj-gallery-item.pj-wa-tile.selected { border-color: #0a246a; outline-color: #0a246a; }
+.pj-wa-tile svg { display: block; pointer-events: none; }
+.pj-wa-gallery-name { height: 14px; color: #444; }
+
+/* ---------- Edit WordJam Text dialog ---------- */
+.pj-wa-text-body { display: flex; flex-direction: column; gap: 6px; }
+.pj-wa-text-bar { display: flex; align-items: flex-end; gap: 8px; }
+.pj-wa-text-bar .pj-wa-field { display: flex; flex-direction: column; gap: 2px; }
+.pj-wa-text-bar .pj-select { width: 230px; }
+.pj-wa-toggle {
+  width: 24px; height: 22px; padding: 0; margin: 0; box-sizing: border-box; cursor: default;
+  font: bold 13px "Times New Roman", Times, serif; color: #000; line-height: 18px; text-align: center;
+  border: 1px solid #7f9db9; border-radius: 2px; background: linear-gradient(to bottom, #ffffff, #e9e7dc);
+}
+/* the program sets one font for all controls in #pj-overlays: these need the id to win */
+#pj-overlays .pj-wa-toggle { font: bold 13px "Times New Roman", Times, serif; line-height: 18px; }
+#pj-overlays .pj-wa-toggle.italic { font-style: italic; }
+#pj-overlays textarea.pj-wa-text { font-size: 36px; line-height: 1.25; }
+.pj-wa-toggle:hover { background: linear-gradient(to bottom, #ffeec2, #ffd08a); border-color: #000080; }
+.pj-wa-toggle.checked { background: linear-gradient(to bottom, #ffd58c, #ffad55); border-color: #000080; }
+textarea.pj-input.pj-wa-text {
+  display: block; width: 100%; height: 168px; box-sizing: border-box; margin: 0; padding: 6px 8px; resize: none;
+  font-size: 36px; line-height: 1.25; color: #000; background: #fff; border: 1px solid #7f9db9; overflow: auto;
+  white-space: pre; user-select: text; -webkit-user-select: text;
+}
+
+/* ---------- popup: shape picker ---------- */
+.pj-wa-pop {
+  position: fixed; z-index: 9700; padding: 3px; box-sizing: border-box; cursor: default;
+  font: 11px Tahoma, "Segoe UI", Verdana, "DejaVu Sans", sans-serif; color: #000;
+  background: #f6f6f6; border: 1px solid #002d96; box-shadow: 3px 3px 3px rgba(0, 0, 0, 0.35);
+  user-select: none; -webkit-user-select: none;
+}
+.pj-wa-shapes { display: grid; grid-template-columns: repeat(6, 38px); grid-auto-rows: 30px; gap: 1px; }
+.pj-wa-shape {
+  display: flex; align-items: center; justify-content: center; width: 38px; height: 30px; box-sizing: border-box;
+  border: 1px solid transparent; background: none; padding: 0; margin: 0;
+}
+.pj-wa-shape svg { display: block; pointer-events: none; }
+.pj-wa-shape:hover { background: linear-gradient(to bottom, #ffeec2, #ffd08a); border-color: #000080; }
+.pj-wa-shape.checked { background: linear-gradient(to bottom, #ffd58c, #ffad55); border-color: #000080; }
+.pj-wa-pop-name { height: 17px; margin-top: 2px; padding: 2px 4px 0; border-top: 1px solid #c5c5c5; color: #222; white-space: nowrap; overflow: hidden; }
+.pj-wa-pop-row { display: flex; align-items: center; gap: 6px; padding: 3px 4px 2px; }
+.pj-wa-pop-row input[type="range"] { flex: 1; min-width: 0; height: 16px; margin: 0; }
+.pj-wa-pop-row.disabled { color: #9a9a9a; }
+
+/* ---------- floating toolbar ---------- */
+.pj-wa-toolbar {
+  position: fixed; z-index: 700; box-sizing: border-box; cursor: default; white-space: nowrap;
+  font: 11px Tahoma, "Segoe UI", Verdana, "DejaVu Sans", sans-serif; color: #000;
+  border: 1px solid #2a4f9e; border-radius: 3px 3px 2px 2px; background: #cbe1fc;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.35);
+  user-select: none; -webkit-user-select: none;
+}
+.pj-wa-toolbar.hidden { display: none; }
+.pj-wa-tb-title {
+  display: flex; align-items: center; height: 17px; padding: 0 2px 0 5px; color: #fff; font-weight: bold;
+  background: linear-gradient(to bottom, #6a8ccb 0, #3f66b4 45%, #2a4f9e 100%); border-radius: 2px 2px 0 0; cursor: move;
+}
+.pj-wa-tb-title span { flex: 1; line-height: 16px; text-shadow: 1px 1px 0 #1a2f66; }
+.pj-wa-tb-close {
+  flex: none; width: 13px; height: 13px; padding: 0; margin: 0; border: 1px solid transparent; border-radius: 2px;
+  background: none; color: #fff; cursor: default; display: flex; align-items: center; justify-content: center;
+}
+.pj-wa-tb-close:hover { background: #ffd08a; border-color: #000080; color: #000; }
+.pj-wa-tb-close svg { display: block; }
+.pj-wa-tb-body {
+  display: flex; align-items: center; height: 26px; padding: 1px 3px;
+  background: linear-gradient(to bottom, #e3efff 0, #cbe1fc 50%, #a9c8f3 85%, #8db2ea 100%); border-radius: 0 0 2px 2px;
+}
+.pj-wa-tb-btn {
+  flex: none; display: flex; align-items: center; justify-content: center; min-width: 23px; height: 22px; padding: 0 2px;
+  margin: 0; box-sizing: border-box; border: 1px solid transparent; background: none; color: #000; cursor: default;
+  font: 11px Tahoma, "Segoe UI", Verdana, "DejaVu Sans", sans-serif;
+}
+.pj-wa-tb-btn.text { padding: 0 6px; }
+.pj-wa-tb-btn svg { display: block; pointer-events: none; }
+.pj-wa-tb-btn:hover { background: linear-gradient(to bottom, #ffeec2, #ffd08a); border-color: #000080; }
+.pj-wa-tb-btn.checked { background: linear-gradient(to bottom, #ffd58c, #ffad55); border-color: #000080; }
+.pj-wa-tb-btn:active, .pj-wa-tb-btn.checked:hover { background: linear-gradient(to bottom, #fe914e, #ffd08a); border-color: #000080; }
+.pj-wa-tb-btn.disabled { opacity: 0.45; background: none; border-color: transparent; }
+.pj-wa-tb-sep { flex: none; width: 2px; height: 16px; margin: 0 3px; background: linear-gradient(to right, #6a8ccb 1px, #f1f9ff 1px); }

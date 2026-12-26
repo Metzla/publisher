@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WordJam test sheets</title>
+<link rel="stylesheet" href="../css/wordart.css">
+<style>
+  body { margin: 12px; font: 12px Tahoma, Verdana, sans-serif; background: #fff; color: #111; }
+  h2 { font-size: 15px; margin: 18px 0 6px; border-bottom: 2px solid #245edb; color: #245edb; }
+  .sheet { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tile { border: 1px solid #c8c8c8; background: #fff; padding: 2px; }
+  .tile.dark { background: #26324a; }
+  .tile .cap { font-size: 11px; color: #444; text-align: center; padding: 2px 0; background: #f2f2f2; }
+  .tile svg { display: block; overflow: visible; }
+  #nav a { margin-right: 10px; }
+  #stats { font-family: monospace; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="nav">Sheets:
+  <a href="?sheet=presets">presets</a><a href="?sheet=gallery">gallery size</a><a href="?sheet=warps">warps</a>
+  <a href="?sheet=multi">multi-line</a><a href="?sheet=fonts">fonts</a><a href="?sheet=stretch">stretch</a><a href="?sheet=all">all</a>
+  <span>  text: <input id="word" size="16"> <button id="go">Apply</button></span>
+</div>
+<div id="stats"></div>
+<div id="out"></div>
+<div id="pj-overlays"></div>
+
+<script src="../vendor/opentype.min.js"></script>
+<script src="../js/core/pj.js"></script>
+<script src="../js/core/doc.js"></script>
+<script src="../js/core/types.js"></script>
+<script src="../js/core/commands.js"></script>
+<script src="../js/fonts/fonts-data.js"></script>
+<script src="../js/fonts/fonts.js"></script>
+<script src="ui-stub.js"></script>
+<script src="../js/wordart/wa-geom.js"></script>
+<script src="../js/wordart/wa-presets.js"></script>
+<script src="../js/wordart/wordart.js"></script>
+<script>
+(function () {
+  var WA = PJ.wordart, U = PJ.util;
+  var q = new URLSearchParams(location.search);
+  var sheet = q.get('sheet') || 'presets';
+  var word = q.get('text') || WA.SAMPLE;
+  var out = document.getElementById('out');
+  document.getElementById('word').value = word;
+  document.getElementById('go').onclick = function () { q.set('text', document.getElementById('word').value); location.search = q.toString(); };
+
+  function section(title) {
+    out.appendChild(U.el('h2', { text: title }));
+    return out.appendChild(U.el('div', { class: 'sheet' }));
+  }
+  function tile(host, caption, style, w, h, opts) {
+    var t = U.el('div', { class: 'tile' + (opts && opts.dark ? ' dark' : '') });
+    t.appendChild(WA.thumbnail(style, w, h, opts));
+    t.appendChild(U.el('div', { class: 'cap', text: caption }));
+    host.appendChild(t);
+    return t;
+  }
+  var BASE = { font: 'Titan One', fill: { type: 'linear', angle: 90, stops: [{ at: 0, color: '#7fc0ff' }, { at: 1, color: '#0a3a9c' }] },
+    stroke: { color: '#06245f', width: 1.5 } };
+  function styleWith(patch) { return U.assign(U.clone(BASE), patch); }
+
+  var sheets = {
+    presets: function () {
+      var s = section('Presets (320 x 130, natural proportions) : "' + word + '"');
+      WA.presets.forEach(function (p, i) { tile(s, (i + 1) + '. ' + p.name + '  [' + p.style.font + ']', p, 320, 130, { text: word, stretch: 1, pad: 8 }); });
+    },
+    gallery: function () {
+      var s = section('Gallery tiles (100 x 64)');
+      s.style.width = '680px';
+      WA.presets.forEach(function (p) { tile(s, p.name, p, 100, 64, { text: word }); });
+    },
+    warps: function () {
+      var s = section('Warps (default amount)');
+      WA.warps.forEach(function (w) { tile(s, w.id, styleWith({ warp: { type: w.id, amount: 0.5 } }), 300, 150, { text: word === WA.SAMPLE ? 'WordJam Text' : word, stretch: 1, pad: 8 }); });
+      s = section('Warps with a serif font and a 3D block (amount 0.3 and 0.8)');
+      WA.warps.forEach(function (w) {
+        [0.3, 0.8].forEach(function (a) {
+          tile(s, w.id + ' ' + a, styleWith({ font: 'Tinos', warp: { type: w.id, amount: a }, extrude: { depth: 8, angle: 45, color: '#1a49ad' } }), 230, 120, { text: 'Paper Jam!', stretch: 1, pad: 8 });
+        });
+      });
+    },
+    multi: function () {
+      var s = section('Multi-line text');
+      var txt = 'School\nScience Fair\n2005';
+      ['left', 'center', 'right', 'justify', 'letter'].forEach(function (al) {
+        tile(s, 'align ' + al, styleWith({ align: al }), 300, 190, { text: txt, stretch: 1, pad: 8 });
+      });
+      tile(s, 'same heights', styleWith({ sameHeights: true, font: 'Comic Neue' }), 300, 190, { text: 'Bake Sale\ntoday only', stretch: 1, pad: 8 });
+      tile(s, 'same heights, justify', styleWith({ sameHeights: true, align: 'justify', font: 'Anton' }), 300, 190, { text: 'Bake Sale\ntoday\nonly!', stretch: 1, pad: 8 });
+      ['button', 'archUp', 'archDown', 'circle', 'wave', 'inflate', 'deflate', 'triangleUp', 'chevronDown', 'fadeUp', 'cascadeUp', 'canDown'].forEach(function (w) {
+        tile(s, w + ' (3 lines)', styleWith({ warp: { type: w, amount: 0.5 }, align: 'justify', font: 'Archivo Black' }), 300, 240, { text: 'LINCOLN MIDDLE\nBOOK FAIR\nMAY 12 2005', stretch: 1, pad: 8 });
+      });
+      tile(s, 'button (2 lines)', styleWith({ warp: { type: 'button', amount: 0.5 } }), 300, 240, { text: 'Top of the Class\nGreat Job', stretch: 1, pad: 8 });
+      tile(s, 'button (4 lines) + 3D', styleWith({ warp: { type: 'button', amount: 0.55 }, extrude: { depth: 6, angle: 45, color: '#06245f' } }), 300, 240, { text: 'SUPER READER\n100\nBOOKS\nAWARD 2005', stretch: 1, pad: 8 });
+      tile(s, 'circle (1 line)', styleWith({ warp: { type: 'circle' }, font: 'Comic Neue', bold: true }), 300, 240, { text: 'Round and round and round we go * ', stretch: 1, pad: 8 });
+      tile(s, 'short words: archUp', styleWith({ warp: { type: 'archUp', amount: 0.5 } }), 200, 150, { text: 'Hi', stretch: 1, pad: 8 });
+      tile(s, 'short: circle', styleWith({ warp: { type: 'circle' } }), 200, 150, { text: 'Hi', stretch: 1, pad: 8 });
+      tile(s, 'one letter', styleWith({ warp: { type: 'wave' } }), 120, 150, { text: 'A', stretch: 1, pad: 8 });
+      tile(s, 'punctuation', styleWith({}), 200, 150, { text: '-', stretch: 1, pad: 8 });
+    },
+    fonts: function () {
+      var s = section('Script, pixel, outline, and odd fonts');
+      var fonts = ['Great Vibes', 'Pinyon Script', 'Pacifico', 'Press Start 2P', 'VT323', 'Londrina Shadow', 'Bungee Shade', 'Codystar', 'Monoton', 'Fredericka the Great', 'Nosifer', 'Eater', 'Rock Salt', 'Faster One', 'Fascinate Inline', 'Henny Penny', 'Arial', 'Impact', 'No Such Font'];
+      fonts.forEach(function (f) {
+        tile(s, f + ' : wave + shadow', styleWith({ font: f, warp: { type: 'wave', amount: 0.4 }, shadow: { dx: 4, dy: 4, color: '#999999' } }), 300, 130, { text: word, stretch: 1, pad: 8 });
+        tile(s, f + ' : arch + 3D + bold', styleWith({ font: f, bold: true, warp: { type: 'archUp', amount: 0.3 }, extrude: { depth: 9, angle: 40, color: '#b01030' }, fill: { type: 'solid', color: '#ffd21f' }, stroke: { color: '#000000', width: 1.5 } }), 300, 130, { text: word, stretch: 1, pad: 8 });
+        tile(s, f + ' : italic outline only', styleWith({ font: f, italic: true, fill: null, stroke: { color: '#b01030', width: 1.5 } }), 300, 130, { text: word, stretch: 1, pad: 8 });
+      });
+    },
+    stretch: function () {
+      var s = section('Stretch: the same object in different boxes (outline 3 px, shadow 6 px, block 10 px must stay constant)');
+      var p = WA.preset('blue-chrome');
+      [[400, 80], [400, 220], [160, 220], [700, 60], [60, 30]].forEach(function (wh) {
+        var obj = U.assign(U.assign({ type: 'wordart', text: word, x: 0, y: 0 }, WA.stylePatch(p)), { w: wh[0], h: wh[1] });
+        obj.stroke = { color: '#0a2466', width: 3 };
+        obj.shadow = { dx: 16, dy: 16, color: '#bbbbbb' };
+        var svg = U.svg('svg', { width: wh[0] + 40, height: wh[1] + 40, viewBox: '-10 -10 ' + (wh[0] + 40) + ' ' + (wh[1] + 40) });
+        svg.appendChild(U.svg('rect', { x: 0, y: 0, width: wh[0], height: wh[1], fill: 'none', stroke: '#f08', 'stroke-dasharray': '3 3', 'stroke-width': 0.5 }));
+        svg.appendChild(WA.render(obj, {}));
+        var t = U.el('div', { class: 'tile' }, [svg, U.el('div', { class: 'cap', text: wh.join(' x ') })]);
+        s.appendChild(t);
+      });
+      var s2 = section('Ground shadows, fills');
+      tile(s2, 'ground back', styleWith({ shadow: { mode: 'ground', dx: 8, dy: -5, color: '#777777', opacity: 0.5 } }), 320, 130, { text: word, stretch: 1, pad: 8 });
+      tile(s2, 'ground front', styleWith({ shadow: { mode: 'ground', dx: -6, dy: 6, color: '#777777', opacity: 0.5 } }), 320, 160, { text: word, stretch: 1, pad: 8 });
+      tile(s2, 'radial fill', styleWith({ fill: { type: 'radial', cx: 0.5, cy: 0.5, stops: [{ at: 0, color: '#ffff66' }, { at: 1, color: '#e00000' }] } }), 320, 130, { text: word, stretch: 1, pad: 8 });
+      tile(s2, 'dashed outline', styleWith({ fill: { type: 'solid', color: '#ffffff' }, stroke: { color: '#000000', width: 2, dash: 'dash' } }), 320, 130, { text: word, stretch: 1, pad: 8 });
+      [0, 45, 90, 135, 180, 225, 270, 315].forEach(function (a) {
+        tile(s2, '3D angle ' + a, styleWith({ fill: { type: 'solid', color: '#ffd21f' }, stroke: { color: '#000', width: 1.5 }, extrude: { depth: 14, angle: a, color: '#2a7de1' } }), 240, 110, { text: 'Soda', stretch: 1, pad: 8 });
+      });
+      tile(s2, '3D auto color, deep', styleWith({ extrude: { depth: 40, angle: 30 }, font: 'Lobster' }), 320, 150, { text: word, stretch: 1, pad: 8 });
+    }
+  };
+
+  var t0 = performance.now();
+  (sheet === 'all' ? Object.keys(sheets) : [sheet]).forEach(function (k) { if (sheets[k]) sheets[k](); });
+  var t1 = performance.now();
+  document.getElementById('stats').textContent = 'built in ' + (t1 - t0).toFixed(0) + ' ms';
+  window.__done = true;
+})();
+</script>
+<script src="../js/app.js"></script>
+</body>
+</html>

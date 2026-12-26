@@ -151,8 +151,12 @@
       return PJ.clipart.all().filter(function (it) {
         if (category && it.category !== category) return false;
         if (!words.length) return true;
-        var hay = (it.name + ' ' + it.category + ' ' + (it.keywords || []).join(' ')).toLowerCase();
-        return words.every(function (w) { return hay.indexOf(w) >= 0; });
+        // A search word matches the start or the end of a word ("ball" finds "football"),
+        // but not the middle ("star" does not find "mustard").
+        var tokens = (it.name + ' ' + it.category + ' ' + (it.keywords || []).join(' ')).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+        return words.every(function (w) {
+          return tokens.some(function (t) { return t.indexOf(w) === 0 || (t.length > w.length && t.lastIndexOf(w) === t.length - w.length); });
+        });
       });
     }
   };

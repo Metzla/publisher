@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DEV: Clip Art task pane</title>
+<link rel="stylesheet" href="../css/clipart-pane.css">
+<style>
+  body { font: 11px Tahoma, Verdana, sans-serif; margin: 10px; display: flex; gap: 16px; align-items: flex-start; }
+  /* stand-in for the shared classes of css/xp.css */
+  #pj-taskpane { width: 210px; height: 600px; display: flex; flex-direction: column; background: #d8e4f8; border: 1px solid #7f9db9; }
+  #pj-taskpane > .pj-taskpane-body { flex: 1 1 0; min-height: 0; padding: 8px; }
+  .pj-btn, .pj-input, .pj-select { font: inherit; }
+  .pj-sunken { border: 2px solid; border-color: #808080 #fff #fff #808080; }
+  .pj-link { color: #0033aa; text-decoration: none; }
+  .pj-link:hover { text-decoration: underline; }
+  #log { width: 420px; height: 560px; overflow: auto; border: 1px solid #999; padding: 6px; font: 11px monospace; white-space: pre-wrap; margin: 0; }
+  #pj-statusbar { font-weight: bold; margin-bottom: 4px; min-height: 14px; }
+</style>
+</head>
+<body>
+<div id="pj-taskpane"></div>
+<div>
+  <div id="pj-statusbar"></div>
+  <pre id="log"></pre>
+</div>
+<div id="pj-overlays"></div>
+<script src="../js/core/pj.js"></script>
+<script src="../js/core/doc.js"></script>
+<script src="../js/core/types.js"></script>
+<script src="../js/core/commands.js"></script>
+<script src="../js/clipart/school.js"></script>
+<script src="../js/clipart/sports.js"></script>
+<script src="../js/clipart/holidays.js"></script>
+<script src="../js/clipart/animals.js"></script>
+<script src="../js/clipart/food.js"></script>
+<script src="../js/clipart/space.js"></script>
+<script src="ui-stub.js"></script>
+<script src="../js/ui/clipart-pane.js"></script>
+<script>
+  PJ.types.register('clipart', { label: 'Clip Art', props: [], keepAspect: true, defaults: function () { return { w: 200, h: 200 }; },
+    render: function (o) { return PJ.util.svg('rect', { width: o.w, height: o.h }); } });
+  PJ.bus.on('doc:changed', function () {
+    document.getElementById('log').textContent = PJ.doc.objects().map(function (o) { return JSON.stringify(o); }).join('\n');
+  });
+  PJ.bus.emit('app:init');
+  PJ.commands.run('insert.clipArt');
+</script>
+</body>
+</html>

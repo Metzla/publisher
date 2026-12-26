@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WordJam UI test (dev stub)</title>
+<link rel="stylesheet" href="../css/wordart.css">
+<style>
+  /* dev stand-ins for the shared classes of css/xp.css */
+  html, body { margin: 0; height: 100%; background: #9ebef5; font: 11px Tahoma, Verdana, sans-serif; }
+  #pj-overlays, #pj-overlays button, #pj-overlays select, #pj-overlays textarea { font: 11px Tahoma, Verdana, sans-serif; }
+  .pj-btn { min-width: 75px; height: 23px; border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(#fff, #d6d0c5); }
+  .pj-select, .pj-input { border: 1px solid #7f9db9; background: #fff; height: 21px; }
+  .pj-gallery { background: #fff; border: 1px solid #7f9db9; }
+  #bar { padding: 6px; background: #ece9d8; border-bottom: 1px solid #888; }
+  #bar button { margin-right: 4px; }
+  #pj-workspace { position: absolute; left: 0; right: 0; top: 36px; bottom: 22px; overflow: auto; }
+  #pj-statusbar { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: #ece9d8; padding: 3px 6px; box-sizing: border-box; }
+  #page { display: block; margin: 20px auto; background: #fff; box-shadow: 3px 3px 0 #555; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button data-cmd="insert.wordArt">Insert WordJam</button>
+  <button data-cmd="wordart.editText">Edit Text</button>
+  <button data-cmd="wordart.gallery">Gallery</button>
+  <button data-cmd="wordart.shape">Shape</button>
+  <button data-cmd="wordart.sameHeights">Same Heights</button>
+  <button data-cmd="wordart.spacing">Spacing</button>
+  <button data-cmd="wordart.align">Align</button>
+  <button data-cmd="format.bold">B</button><button data-cmd="format.italic">I</button>
+  <button data-cmd="edit.undo">Undo</button><button data-cmd="edit.redo">Redo</button>
+  <input id="focusprobe" size="8" value="focus">
+</div>
+<div id="pj-workspace"><svg id="page" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div id="pj-statusbar"></div>
+<div id="pj-overlays"></div>
+
+<script src="../vendor/opentype.min.js"></script>
+<script src="../js/core/pj.js"></script>
+<script src="../js/core/doc.js"></script>
+<script src="../js/core/types.js"></script>
+<script src="../js/core/commands.js"></script>
+<script src="../js/fonts/fonts-data.js"></script>
+<script src="../js/fonts/fonts.js"></script>
+<script src="ui-stub.js"></script>
+<script src="../js/wordart/wa-geom.js"></script>
+<script src="../js/wordart/wa-presets.js"></script>
+<script src="../js/wordart/wordart.js"></script>
+<script src="../js/wordart/wa-ui.js"></script>
+<script>
+/* A very small stage: draws the document, click selects, drag moves, the square handle resizes. */
+(function () {
+  var U = PJ.util, svg = document.getElementById('page');
+  var ZOOM = 0.75;
+  PJ.stage = {
+    el: svg,
+    zoom: function () { return ZOOM; },
+    pageToClient: function (p) { var r = svg.getBoundingClientRect(); return { x: r.left + p.x * ZOOM, y: r.top + p.y * ZOOM }; },
+    clientToPage: function (p) { var r = svg.getBoundingClientRect(); return { x: (p.x - r.left) / ZOOM, y: (p.y - r.top) / ZOOM }; },
+    setTool: function () {}
+  };
+  window.__renderMs = [];
+  function draw() {
+    var page = PJ.doc.page(), t0 = performance.now();
+    svg.setAttribute('width', page.w * ZOOM); svg.setAttribute('height', page.h * ZOOM);
+    svg.setAttribute('viewBox', '0 0 ' + page.w + ' ' + page.h);
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    PJ.doc.objects().forEach(function (o) { svg.appendChild(PJ.types.render(o, {})); });
+    PJ.sel.objects().forEach(function (o) {
+      svg.appendChild(U.svg('rect', { x: o.x, y: o.y, width: o.w, height: o.h, fill: 'none', stroke: '#000', 'stroke-dasharray': '4 3', 'stroke-width': 1, 'pointer-events': 'none' }));
+      svg.appendChild(U.svg('rect', { class: 'handle', x: o.x + o.w - 5, y: o.y + o.h - 5, width: 10, height: 10, fill: '#fff', stroke: '#000', 'data-handle': o.id }));
+    });
+    window.__renderMs.push(performance.now() - t0);
+  }
+  PJ.bus.on('doc:changed', draw);
+  PJ.bus.on('sel:changed', draw);
+  svg.addEventListener('mousedown', function (e) {
+    var h = e.target.getAttribute && e.target.getAttribute('data-handle');
+    var g = e.target.closest ? e.target.closest('[data-id]') : null;
+    var p0 = PJ.stage.clientToPage({ x: e.clientX, y: e.clientY });
+    if (h) {
+      var o = PJ.doc.byId(h), w0 = o.w, h0 = o.h;
+      drag(function (p) { PJ.doc.update(h, { w: Math.max(12, w0 + p.x - p0.x), h: Math.max(12, h0 + p.y - p0.y) }, { transient: true }); }, 'Resize');
+    } else if (g) {
+      var id = g.getAttribute('data-id'), ob = PJ.doc.byId(id), x0 = ob.x, y0 = ob.y;
+      PJ.sel.set(id);
+      drag(function (p) { PJ.doc.update(id, { x: x0 + p.x - p0.x, y: y0 + p.y - p0.y }, { transient: true }); }, 'Move');
+    } else PJ.sel.clear();
+    e.preventDefault();
+  });
+  svg.addEventListener('dblclick', function (e) {
+    var g = e.target.closest ? e.target.closest('[data-id]') : null;
+    if (!g) return;
+    var o = PJ.doc.byId(g.getAttribute('data-id')), t = o && PJ.types.get(o.type);
+    if (t && t.dblclick) t.dblclick(o);
+  });
+  function drag(fn, label) {
+    function move(ev) { fn(PJ.stage.clientToPage({ x: ev.clientX, y: ev.clientY })); }
+    function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); PJ.doc.commit(label); }
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  }
+  document.getElementById('bar').addEventListener('click', function (e) {
+    var c = e.target.getAttribute('data-cmd');
+    if (c) PJ.commands.run(c, /shape|spacing|align/.test(c) ? e.target : undefined);
+  });
+  document.getElementById('bar').addEventListener('mousedown', function (e) { if (e.target.tagName === 'BUTTON') e.preventDefault(); });
+  PJ.bus.on('app:ready', function () { try { localStorage.removeItem('paperjam.autosave.v1'); } catch (e) {} PJ.doc.reset(); draw(); window.__done = true; });
+})();
+</script>
+<script src="../js/app.js"></script>
+</body>
+</html>

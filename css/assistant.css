@@ -1,0 +1,189 @@
+/* PaperJam Publisher 2005 : Flip the Helper, the speech balloon, and the splash screen. */
+
+/* ---------- Flip ---------- */
+.pj-flip { position: fixed; z-index: 800; width: 118px; height: 118px; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.pj-flip-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pj-flip-svg .f-jump { pointer-events: visiblePainted; cursor: pointer; }
+.pj-flip.dragging .f-jump { cursor: move; }
+.pj-flip-svg .f-shadow, .pj-flip-svg .f-fx { pointer-events: none; }
+.pj-flip[hidden] { display: none; }
+body.pj-modal-open .pj-flip .f-jump { pointer-events: none; }
+
+.f-jump, .f-spin, .f-upper, .f-shadow { transform-origin: 60px 113px; }
+.f-spin { transform-origin: 60px 60px; }
+.f-arm { transform-origin: 27px 62px; }
+.f-hand { transform-origin: 15px 80px; }
+.f-eyeL, .f-eyeL .f-lid { transform-origin: 47.5px 48px; }
+.f-eyeR, .f-eyeR .f-lid { transform-origin: 72.5px 48px; }
+
+/* parts that show only in some states */
+.f-open, .f-page, .f-armThink, .f-shut, .f-stars, .f-gears, .f-zs, .f-bang, .f-dizzy,
+.m-open, .m-oh, .m-hmm, .m-sleep { display: none; }
+[data-mouth="open"] .m-open, [data-mouth="oh"] .m-oh, [data-mouth="hmm"] .m-hmm, [data-mouth="sleep"] .m-sleep { display: inline; }
+[data-mouth="open"] .m-smile, [data-mouth="oh"] .m-smile, [data-mouth="hmm"] .m-smile, [data-mouth="sleep"] .m-smile { display: none; }
+
+[data-anim="wave"] .f-armR .f-open, [data-anim="cheer"] .f-open, [data-anim="surprised"] .f-open, [data-anim="flip"] .f-open { display: inline; }
+[data-anim="wave"] .f-armR .f-fist, [data-anim="cheer"] .f-fist, [data-anim="surprised"] .f-fist, [data-anim="flip"] .f-fist { display: none; }
+
+/* eyelids: off the eye at rest, down for a blink */
+.f-lid { transform: translateY(-17px); transition: transform 70ms linear; }
+.pj-flip.blink .f-lid { transform: translateY(10px); }
+.f-brow { transition: transform 150ms ease-out; }
+.f-pupil { transition: transform 90ms linear; }
+
+/* idle breathing */
+.f-upper { animation: f-breathe 3.2s ease-in-out infinite; }
+@keyframes f-breathe { 50% { transform: translateY(1.2px) scale(1.008, .988); } }
+.f-arm { animation: f-armidle 3.2s ease-in-out infinite; }
+@keyframes f-armidle { 50% { transform: rotate(4deg); } }
+
+/* look around */
+[data-anim="look"] .f-look { animation: f-look 2.6s ease-in-out both; }
+@keyframes f-look { 12%, 32% { transform: translate(-4px, 0); } 45%, 65% { transform: translate(4px, -1px); } 76%, 90% { transform: translate(0, -5px); } }
+[data-anim="look"] .f-upper { animation: f-lean 2.6s ease-in-out both; }
+@keyframes f-lean { 12%, 32% { transform: rotate(-3deg); } 45%, 65% { transform: rotate(3deg); } 76%, 90% { transform: translateY(-1px); } }
+
+/* wave: the right hand goes up */
+[data-anim="wave"] .f-armR { animation: f-wave 2s ease-in-out both; }
+@keyframes f-wave { 0%, 100% { transform: rotate(0); } 14% { transform: rotate(130deg); } 28% { transform: rotate(98deg); } 42% { transform: rotate(130deg); } 56% { transform: rotate(98deg); } 70% { transform: rotate(130deg); } 84% { transform: rotate(98deg); } }
+[data-anim="wave"] .f-upper { animation: f-tilt 2s ease-in-out both; }
+@keyframes f-tilt { 15%, 85% { transform: rotate(-4deg); } }
+
+/* think */
+[data-anim="think"] .f-armR { display: none; }
+[data-anim="think"] .f-armThink, [data-anim="think"] .f-gears { display: inline; }
+[data-anim="think"] .f-tap { animation: f-tap .55s ease-in-out infinite; transform-origin: 80px 84px; }
+@keyframes f-tap { 50% { transform: rotate(-9deg) translateY(1px); } }
+[data-anim="think"] .f-look { transform: translate(2.5px, -5px); }
+[data-anim="think"] .f-browL { transform: translateY(2px); }
+[data-anim="think"] .f-browR { transform: translateY(-3px); }
+.g1 { animation: f-turn 2.4s linear infinite; }
+.g2 { animation: f-turn 1.64s linear infinite reverse; }
+@keyframes f-turn { to { transform: rotate(360deg); } }
+.f-dot { animation: f-dot 1s ease-in-out infinite; }
+@keyframes f-dot { 50% { transform: translateY(-2px); } }
+
+/* cheer: three jumps, both hands up, sparkles */
+[data-anim="cheer"] .f-jump { animation: f-hop .7s cubic-bezier(.3, .1, .6, 1) 3 both; }
+@keyframes f-hop { 0%, 100% { transform: scale(1.08, .9); } 18% { transform: translateY(-6px) scale(.95, 1.06); } 50% { transform: translateY(-20px); } 85% { transform: translateY(-3px) scale(.98, 1.03); } }
+[data-anim="cheer"] .f-shadow { animation: f-hopshadow .7s ease-in-out 3 both; }
+@keyframes f-hopshadow { 50% { transform: scale(.65, .8); } }
+[data-anim="cheer"] .f-arm { animation: f-hands .35s ease-in-out 6 alternate both; }
+@keyframes f-hands { from { transform: rotate(112deg); } to { transform: rotate(138deg); } }
+[data-anim="cheer"] .f-stars { display: inline; }
+.f-star { animation: f-star .7s ease-in-out infinite both; }
+.s2, .s3 { animation-delay: -.35s; } .s5 { animation-delay: -.2s; }
+@keyframes f-star { 0%, 100% { transform: scale(.15) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(30deg); opacity: 1; } }
+
+/* print: a page comes out of the top */
+[data-anim="print"] .f-page { display: inline; animation: f-page 3s both; }
+@keyframes f-page { 0% { transform: translateY(6px); animation-timing-function: steps(9); } 62% { transform: translateY(-32px); animation-timing-function: ease-out; } 74% { transform: translateY(-32px); animation-timing-function: ease-in; opacity: 1; } 100% { transform: translate(14px, -66px) rotate(16deg); opacity: 0; } }
+[data-anim="print"] .f-body, [data-anim="print"] .f-face { animation: f-buzz .11s linear 17; }
+@keyframes f-buzz { 25% { transform: translate(-.7px, .4px); } 75% { transform: translate(.7px, -.4px); } }
+[data-anim="print"] .f-look { transform: translate(0, -5.5px); }
+[data-anim="print"] .f-brow { transform: translateY(-2px); }
+
+/* sleep */
+[data-anim="sleep"] .f-shut, [data-anim="sleep"] .f-zs { display: inline; }
+[data-anim="sleep"] .f-lid { transform: translateY(18px); }
+[data-anim="sleep"] .f-brow { transform: translateY(3px); }
+[data-anim="sleep"] .f-upper { animation: f-snore 4s ease-in-out infinite; }
+@keyframes f-snore { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(5deg) translateY(1.5px) scale(1.015, .97); } }
+.f-z { animation: f-zzz 3s linear infinite both; }
+.z2 { animation-delay: -2s; } .z3 { animation-delay: -1s; }
+@keyframes f-zzz { 0% { transform: translate(-6px, 9px) scale(.6); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translate(4px, -7px) scale(1.1); opacity: 0; } }
+
+/* surprised */
+[data-anim="surprised"] .f-jump { animation: f-start .45s ease-out both; }
+@keyframes f-start { 35% { transform: translateY(-13px) scale(.95, 1.07); } 75% { transform: scale(1.06, .95); } }
+[data-anim="surprised"] .f-eye { transform: scale(1.13); }
+[data-anim="surprised"] .f-pupil { transform: scale(1); }
+[data-anim="surprised"] .f-brow { transform: translateY(-7px); }
+[data-anim="surprised"] .f-arm { animation: f-startle .45s ease-out both; }
+@keyframes f-startle { to { transform: rotate(82deg); } }
+[data-anim="surprised"] .f-bang { display: inline; animation: f-bang .4s ease-out both; transform-origin: 61px 6px; }
+@keyframes f-bang { from { transform: scale(.2); } 60% { transform: scale(1.25); } }
+
+/* dizzy */
+[data-anim="dizzy"] .f-dizzy { display: inline; }
+[data-anim="dizzy"] .f-upper { animation: f-wobble .9s ease-in-out infinite; }
+@keyframes f-wobble { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+[data-anim="dizzy"] .f-look { animation: f-roll .8s linear infinite; }
+@keyframes f-roll { 0%, 100% { transform: translate(4px, 0); } 25% { transform: translate(0, 5px); } 50% { transform: translate(-4px, 0); } 75% { transform: translate(0, -5px); } }
+
+/* tricks */
+[data-anim="flip"] .f-jump { animation: f-leap 1.1s ease-in-out both; }
+@keyframes f-leap { 0%, 100% { transform: none; } 14% { transform: scale(1.1, .82); } 50% { transform: translateY(-46px); } 88% { transform: scale(1.1, .85); } }
+[data-anim="flip"] .f-spin { animation: f-somersault 1.1s cubic-bezier(.45, .05, .5, .95) both; }
+@keyframes f-somersault { 0%, 16% { transform: rotate(0); } 84%, 100% { transform: rotate(-360deg); } }
+[data-anim="flip"] .f-shadow { animation: f-hopshadow 1.1s ease-in-out both; }
+[data-anim="flip"] .f-arm { animation: f-hands .55s ease-in-out 2 alternate both; }
+[data-anim="twirl"] .f-spin { animation: f-twirl 1.5s ease-in-out both; }
+@keyframes f-twirl { 0% { transform: scaleX(1); } 12.5% { transform: scaleX(.04); } 25% { transform: scaleX(1); } 37.5% { transform: scaleX(.04); } 50% { transform: scaleX(1); } 62.5% { transform: scaleX(.04); } 75% { transform: scaleX(1); } 87.5% { transform: scaleX(.04); } 100% { transform: scaleX(1); } }
+[data-anim="compress"] .f-jump { animation: f-zip 2.6s ease-in-out both; }
+[data-anim="compress"] .f-shadow { animation: f-zipshadow 2.6s ease-in-out both; }
+@keyframes f-zip { 0%, 100% { transform: none; } 14%, 60% { transform: scale(.36); } 18%, 56% { transform: scale(.4); } 76% { transform: scale(1.14, .92); } 88% { transform: scale(.96, 1.05); } }
+@keyframes f-zipshadow { 14%, 60% { transform: scale(.36); } }
+
+/* entrance and exit */
+[data-anim="enter"] .f-jump { animation: f-enter .9s both; }
+@keyframes f-enter { 0% { transform: translateY(-130px) rotate(-14deg) scale(.7); opacity: 0; animation-timing-function: ease-in; } 45% { transform: none; opacity: 1; } 55% { transform: scale(1.15, .8); } 72% { transform: translateY(-12px) scale(.96, 1.05); } 88% { transform: scale(1.05, .95); } 100% { transform: none; } }
+[data-anim="enter"] .f-shadow { animation: f-entershadow .9s both; }
+@keyframes f-entershadow { 0% { transform: scale(.1); } 45% { transform: none; } }
+[data-anim="exit"] .f-jump { animation: f-exit .7s ease-in both; }
+@keyframes f-exit { 20% { transform: scale(1.12, .84); } 45% { transform: translateY(-16px) scale(.95, 1.06); opacity: 1; } 100% { transform: translateY(10px) scale(.05); opacity: 0; } }
+[data-anim="exit"] .f-shadow { animation: f-exitshadow .7s ease-in both; }
+@keyframes f-exitshadow { to { transform: scale(0); } }
+
+.pj-flip.dragging .f-legs { animation: f-kick .3s ease-in-out infinite alternate; transform-origin: 60px 88px; }
+@keyframes f-kick { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+.pj-flip.dragging .f-shadow { opacity: .08; }
+
+/* ---------- speech balloon ---------- */
+.pj-balloon { position: fixed; z-index: 801; box-sizing: border-box; width: max-content; max-width: 218px; min-width: 92px;
+  padding: 8px 20px 9px 10px; background: #ffffcc; border: 1px solid #000; border-radius: 9px; color: #000;
+  font: 11px/14px Tahoma, Verdana, "DejaVu Sans Condensed", sans-serif; text-align: left; cursor: default; }
+.pj-balloon-text { white-space: pre-line; overflow-wrap: break-word; }
+.pj-balloon-title { font-weight: bold; margin-bottom: 4px; }
+.pj-balloon-tail { position: absolute; width: 20px; height: 15px; overflow: visible; pointer-events: none; }
+.pj-balloon-close { position: absolute; top: 4px; right: 4px; width: 13px; height: 13px; padding: 0; border: 1px solid transparent; background: none; border-radius: 2px; cursor: default; }
+.pj-balloon-close::before, .pj-balloon-close::after { content: ""; position: absolute; left: 1px; top: 5px; width: 9px; height: 1px; background: #555; }
+.pj-balloon-close::before { transform: rotate(45deg); }
+.pj-balloon-close::after { transform: rotate(-45deg); }
+.pj-balloon-close:hover { border-color: #b8b070; background: #fff3a0; }
+.pj-balloon-choices { margin: 6px -10px 0 0; }
+.pj-balloon-choice { display: flex; align-items: flex-start; gap: 6px; width: 100%; padding: 2px 3px; margin: 0 0 0 -3px; border: 1px solid transparent; border-radius: 3px;
+  background: none; font: inherit; color: #000; text-align: left; cursor: pointer; }
+.pj-balloon-choice::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 2px; border: 1px solid #1c3f94; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d6e8ff, #3f86f2 60%, #1c4fb8); }
+.pj-balloon-choice:hover, .pj-balloon-choice:focus-visible { background: #fff3a0; border-color: #b8b070; outline: none; }
+.pj-balloon-choice:hover::before { background: radial-gradient(circle at 35% 30%, #fff3c4, #ffae1f 60%, #e07b00); border-color: #8a4b00; }
+
+@media print { .pj-flip, .pj-balloon, .pj-splash { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .f-upper, .f-arm, .pj-flip [data-anim] .f-jump, .pj-flip [data-anim] .f-spin { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+  body.pj-rainbow > #pj-app > * { animation: none !important; }
+}
+
+/* ---------- splash screen ---------- */
+.pj-splash { position: fixed; z-index: 20000; left: 50%; top: 50%; width: 418px; height: 278px; margin: -140px 0 0 -210px; background: #fff; border: 1px solid #0a2a7a;
+  box-shadow: 5px 6px 9px rgba(0, 0, 0, .45); font: 11px/14px Tahoma, Verdana, "DejaVu Sans Condensed", sans-serif; color: #000; cursor: default; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.pj-splash.leaving { opacity: 0; transition: opacity .16s linear; }
+.pj-splash-art { display: block; border-bottom: 2px solid #ff9a1f; }
+.pj-splash-foot { padding: 7px 12px 0; }
+.pj-splash-line { height: 15px; white-space: nowrap; overflow: hidden; }
+.pj-splash-bar { display: flex; gap: 2px; height: 9px; margin: 3px 0 7px; padding: 2px; background: #fff; border: 1px solid #7a8290; border-radius: 3px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25); }
+.pj-splash-bar i { flex: 1; border-radius: 1px; }
+.pj-splash-bar i.on { background: linear-gradient(#a9c8ff, #2f6fe8 45%, #1c4fc4 60%, #6ea3f7); }
+.pj-splash-small { display: flex; justify-content: space-between; font-size: 10px; line-height: 12px; color: #555; }
+.pj-splash-small span + span { text-align: right; }
+
+/* ---------- rainbow mode (hidden joke) ---------- */
+@keyframes pj-rainbow { from { filter: sepia(.55) saturate(3.2) hue-rotate(0); } to { filter: sepia(.55) saturate(3.2) hue-rotate(360deg); } }
+body.pj-rainbow #pj-titlebar, body.pj-rainbow #pj-menubar, body.pj-rainbow #pj-toolbars, body.pj-rainbow #pj-objectbar,
+body.pj-rainbow #pj-taskpane, body.pj-rainbow #pj-statusbar { animation: pj-rainbow 2s linear infinite; }
+
+/* ---------- the fake printer alert (hidden joke) ---------- */
+.pj-jam { display: flex; gap: 12px; align-items: flex-start; }
+.pj-jam svg { flex: none; }
+.pj-jam p { margin: 0 0 8px; }

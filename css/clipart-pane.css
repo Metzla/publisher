@@ -1,0 +1,69 @@
+/* PaperJam Publisher 2005 : Clip Art task pane (classes start with pj-cap-) */
+.pj-cap-root {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  min-height: 260px;
+  min-width: 0;
+  padding: 6px;
+}
+.pj-cap-root > * { flex: 0 0 auto; }
+.pj-cap-searchrow { display: flex; gap: 4px; }
+.pj-cap-searchrow .pj-cap-input { flex: 1 1 auto; min-width: 0; width: 0; }
+.pj-cap-searchrow .pj-cap-go { flex: 0 0 auto; min-width: 36px; }
+.pj-cap-select { width: 100%; min-width: 0; }
+.pj-cap-count { margin-top: 2px; line-height: 1.35; }
+
+.pj-cap-root > .pj-cap-grid {
+  flex: 1 1 0;
+  min-height: 80px;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  background: #fff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 2px;
+  padding: 3px;
+}
+.pj-cap-heading {
+  grid-column: 1 / -1;
+  font-weight: bold;
+  color: #15428b;
+  border-bottom: 1px solid #a9c1e8;
+  padding: 5px 1px 2px;
+}
+.pj-cap-cell {
+  box-sizing: border-box;
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+}
+.pj-cap-cell:hover,
+.pj-cap-cell:focus-visible {
+  border-color: #000080;
+  background: #dbe8fb;
+  outline: none;
+}
+.pj-cap-img {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  object-fit: contain;
+  pointer-events: none;
+}
+/* no src yet: no broken image icon or alt text */
+.pj-cap-img:not([src]) { visibility: hidden; }
+
+.pj-cap-links { display: flex; flex-direction: column; gap: 3px; padding-top: 2px; }
+.pj-cap-link { align-self: flex-start; }
+/* the pane body of the program window already has padding */
+.pj-taskpane-body > .pj-cap-root { padding: 0; }
+.pj-cap-link:not(:hover) { text-decoration: none; }

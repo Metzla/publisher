@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PaperJam engine harness</title>
+<link rel="stylesheet" href="../css/stage.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 11px Tahoma, sans-serif; background: #ece9d8; }
+  #pj-app { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
+  #bar { flex: none; padding: 3px; display: flex; flex-wrap: wrap; gap: 3px; border-bottom: 1px solid #aca899; }
+  #bar button, #bar select, #bar input { font: 11px Tahoma, sans-serif; }
+  #bar button.on { background: #ffd28a; }
+  #pj-main { flex: 1 1 auto; display: flex; min-height: 0; }
+  #pj-taskpane { flex: none; width: 150px; overflow: auto; border-right: 1px solid #aca899; background: #f4f3ee; }
+  #pj-workspace { flex: 1 1 auto; position: relative; min-width: 0; min-height: 0; }
+  #pj-statusbar { flex: none; height: 18px; padding: 2px 6px; border-top: 1px solid #aca899; white-space: nowrap; overflow: hidden; }
+  .art { width: 40px; height: 40px; margin: 2px; display: inline-block; cursor: grab; background: #fff; border: 1px solid #aca899; }
+  .art svg { width: 100%; height: 100%; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="pj-app">
+  <div id="bar"></div>
+  <div id="pj-main">
+    <div id="pj-taskpane"></div>
+    <div id="pj-workspace"></div>
+  </div>
+  <div id="pj-statusbar">Ready</div>
+</div>
+<div id="pj-overlays"></div>
+
+<script src="../vendor/opentype.min.js"></script>
+<script src="../js/core/pj.js"></script>
+<script src="../js/core/doc.js"></script>
+<script src="../js/core/types.js"></script>
+<script src="../js/core/commands.js"></script>
+<script src="../js/fonts/fonts-data.js"></script>
+<script src="../js/fonts/fonts.js"></script>
+<script src="../js/clipart/school.js"></script>
+<script src="../js/clipart/sports.js"></script>
+<script src="../js/clipart/holidays.js"></script>
+<script src="../js/clipart/animals.js"></script>
+<script src="../js/clipart/food.js"></script>
+<script src="../js/clipart/space.js"></script>
+<script src="ui-stub.js"></script>
+<script src="../js/objects/shapes.js"></script>
+<script src="../js/objects/text.js"></script>
+<script src="../js/objects/basic.js"></script>
+<script src="../js/editor/render.js"></script>
+<script src="../js/editor/engine.js"></script>
+<script src="../js/editor/textedit.js"></script>
+<script src="../js/editor/interact.js"></script>
+<script>
+// Dev harness: a row of plain buttons that run commands, a strip of clip art to drag, and a status line.
+(function () {
+  var U = PJ.util, bar = document.getElementById('bar');
+  var buttons = [];
+  function btn(label, cmd, arg) {
+    var b = U.el('button', { text: label, 'data-cmd': cmd, onclick: function () { PJ.commands.run(cmd, arg); refresh(); } });
+    buttons.push([b, cmd]);
+    bar.appendChild(b);
+    return b;
+  }
+  function refresh() {
+    buttons.forEach(function (p) { p[0].disabled = !PJ.commands.isEnabled(p[1]); p[0].classList.toggle('on', PJ.commands.isChecked(p[1])); });
+  }
+  [['Select', 'tool.select'], ['Text Box', 'insert.textBox'], ['Rect', 'insert.rect'], ['Oval', 'insert.ellipse'], ['Line', 'insert.line'],
+    ['Arrow', 'insert.arrow'], ['Picture', 'insert.picture'], ['Edit Text', 'edit.editText'],
+    ['Undo', 'edit.undo'], ['Redo', 'edit.redo'], ['Delete', 'edit.delete'], ['Dup', 'edit.duplicate'],
+    ['B', 'format.bold'], ['I', 'format.italic'], ['U', 'format.underline'],
+    ['Left', 'format.alignLeft'], ['Center', 'format.alignCenter'], ['Right', 'format.alignRight'], ['Justify', 'format.alignJustify'],
+    ['A+', 'format.grow'], ['A-', 'format.shrink'], ['Shadow', 'format.shadow'],
+    ['Front', 'arrange.front'], ['Back', 'arrange.back'], ['Rot 90', 'arrange.rotateRight'], ['Flip H', 'arrange.flipH'], ['Flip V', 'arrange.flipV'],
+    ['Zoom +', 'view.zoomIn'], ['Zoom -', 'view.zoomOut'], ['Page', 'view.zoomPage'], ['Width', 'view.zoomWidth'], ['100%', 'view.zoom', 1],
+    ['Rulers', 'view.rulers'], ['Boundaries', 'view.boundaries']].forEach(function (a) { btn(a[0], a[1], a[2]); });
+
+  var shapeSel = U.el('select', { id: 'shape-select', onchange: function () { if (shapeSel.value) PJ.commands.run('insert.shape', shapeSel.value); shapeSel.value = ''; refresh(); } },
+    [U.el('option', { value: '', text: 'AutoShape...' })].concat(PJ.shapes.list.map(function (s) { return U.el('option', { value: s.id, text: s.group + ': ' + s.name }); })));
+  bar.appendChild(shapeSel);
+  var fontSel = U.el('select', { id: 'font-select', onchange: function () { PJ.commands.run('format.font', fontSel.value); } },
+    PJ.fonts.list.map(function (f) { return U.el('option', { value: f.name, text: f.name }); }));
+  bar.appendChild(fontSel);
+  ['#ff0000', '#ffff00', '#00ccff', '#99cc00', null].forEach(function (c) {
+    bar.appendChild(U.el('button', { text: c ? 'Fill ' + c : 'No Fill', style: { background: c || '' }, onclick: function () { PJ.commands.run('format.fill', c); } }));
+  });
+  bar.appendChild(U.el('button', { text: 'Gradient', onclick: function () {
+    PJ.commands.run('format.fill', { type: 'linear', angle: 90, stops: [{ at: 0, color: '#ff00ff' }, { at: 1, color: '#00ffff' }] });
+  } }));
+  bar.appendChild(U.el('button', { text: 'Text red', onclick: function () { PJ.commands.run('format.fontColor', '#ff0000'); } }));
+  bar.appendChild(U.el('button', { text: 'Line 4 blue', onclick: function () { PJ.commands.run('format.line', { color: '#0000ff', width: 4 }); } }));
+  bar.appendChild(U.el('button', { text: 'No Line', onclick: function () { PJ.commands.run('format.line', null); } }));
+  bar.appendChild(U.el('button', { text: 'Page: landscape', onclick: function () { PJ.doc.setPage({ w: 1056, h: 816 }); } }));
+  bar.appendChild(U.el('button', { text: 'Page: yellow', onclick: function () { PJ.doc.setPage({ fill: { type: 'solid', color: '#ffff99' } }); } }));
+
+  ['pointer:move', 'zoom:changed', 'sel:changed', 'history:changed', 'tool:changed', 'textedit:start', 'textedit:stop', 'doc:changed'].forEach(function (evt) {
+    PJ.bus.on(evt, function (e) {
+      window.__events = window.__events || {};
+      window.__events[evt] = (window.__events[evt] || 0) + 1;
+      if (evt === 'pointer:move') window.__pointer = e;
+      refresh();
+      var one = PJ.sel.one();
+      PJ.ui.status((window.__pointer ? U.fmtInches(window.__pointer.x) + ', ' + U.fmtInches(window.__pointer.y) : '') +
+        '   Zoom ' + Math.round(PJ.stage.zoom() * 100) + '%   Selected: ' + PJ.sel.count() +
+        (one ? '   ' + PJ.types.label(one) + ' ' + Math.round(one.w) + ' x ' + Math.round(one.h) + ' at ' + Math.round(one.x) + ', ' + Math.round(one.y) + ' rot ' + (one.rot || 0) : ''));
+    });
+  });
+
+  PJ.bus.on('app:init', function () {
+    var pane = document.getElementById('pj-taskpane');
+    PJ.clipart.all().slice(0, 40).forEach(function (it) {
+      var d = U.el('div', { class: 'art', draggable: 'true', title: it.name, 'data-art': it.id, html: it.svg,
+        ondragstart: function (e) { e.dataTransfer.setData('application/x-pj-clipart', it.id); e.dataTransfer.effectAllowed = 'copy'; },
+        onclick: function () { PJ.stage.addClipArt(it.id); } });
+      pane.appendChild(d);
+    });
+    refresh();
+  });
+})();
+</script>
+<script src="../js/app.js"></script>
+</body>
+</html>

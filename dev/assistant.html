@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harness: Flip, sounds, splash, hidden jokes</title>
+<link rel="stylesheet" href="../css/assistant.css">
+<style>
+  body { margin: 0; height: 100vh; background: #9aa7c0; font: 11px Tahoma, sans-serif; }
+  #pj-statusbar { position: fixed; left: 0; right: 0; bottom: 0; height: 22px; background: #ece9d8; }
+  #pj-titlebar { background: #0054e3; color: #fff; padding: 5px; font-weight: bold; }
+  #pj-toolbars { background: #ece9d8; padding: 8px; }
+  .row { padding: 5px 10px; } .row b { display: inline-block; width: 74px; } .row button { font: inherit; margin: 1px; }
+</style>
+</head>
+<body>
+<div id="pj-app"><div id="pj-titlebar">Assistant harness</div><div id="pj-toolbars">A pretend toolbar</div><div id="pj-main"></div><div id="pj-statusbar"></div></div>
+<div id="rows"></div>
+<div class="row"><b>Text field</b><input value="type here: secret words must not work"></div>
+<div id="pj-overlays"></div>
+<script src="../js/core/pj.js"></script>
+<script src="../js/core/doc.js"></script>
+<script src="../js/core/types.js"></script>
+<script src="../js/core/commands.js"></script>
+<script src="ui-stub.js"></script>
+<script src="../js/assistant/splash.js"></script>
+<script src="../js/assistant/sound.js"></script>
+<script src="../js/assistant/flip-art.js"></script>
+<script src="../js/assistant/content.js"></script>
+<script src="../js/assistant/assistant.js"></script>
+<script src="../js/assistant/eggs.js"></script>
+<script>
+(function () {
+  var A = PJ.assistant, D = PJ.doc, rows = document.getElementById('rows');
+  ['text', 'wordart', 'clipart', 'shape'].forEach(function (t) { PJ.types.register(t, { label: t, props: ['fill', 'font', 'size', 'color', 'borderArt'], defaults: function () { return { w: 200, h: 100 }; }, render: function () { return null; } }); });
+  ['insert.wordArt', 'insert.clipArt', 'insert.textBox'].forEach(function (id) { PJ.commands.register(id, { label: id, run: function () { D.add({ type: { 'insert.wordArt': 'wordart', 'insert.clipArt': 'clipart', 'insert.textBox': 'text' }[id] }); } }); });
+  PJ.commands.register('file.print', { label: 'Print', run: function () { PJ.bus.emit('export:done', { kind: 'print' }); } });
+  function row(name, items) {
+    var r = PJ.util.el('div', { class: 'row' }, [PJ.util.el('b', { text: name })]);
+    items.forEach(function (i) { r.appendChild(PJ.util.el('button', { text: i[0], onclick: i[1] })); });
+    rows.appendChild(r);
+  }
+  row('Animation', A.animations.map(function (n) { return [n, function () { A.animate(n); }]; }));
+  row('Sound', PJ.sound.names.map(function (n) { return [n, function () { PJ.sound.play(n); }]; }).concat([['mute on or off', function () { PJ.commands.run('tools.sound'); }]]));
+  row('Balloon', [['short', function () { A.say('Hello!'); }], ['long', function () { A.say('This is a longer line to test how the balloon wraps its text when Flip has a lot to say about margins.', { timeout: 0 }); }],
+    ['menu', A.menu], ['tip', A.tip], ['joke', A.joke], ['trick', A.trick], ['show or hide', A.toggle]]);
+  row('Splash', [['show', function () { PJ.splash.show({ ms: 4000 }); }], ['show and hold', function () { PJ.splash.show({ hold: true }); }]]);
+  row('Events', [
+    ['text box', function () { D.add({ type: 'text', text: 'Hi', font: 'Arimo', size: 24 }); }], ['WordJam', function () { D.add({ type: 'wordart', text: 'WOW' }); }],
+    ['clip art', function () { D.add({ type: 'clipart' }); }], ['huge comic', function () { D.add({ type: 'text', text: 'WOW', font: 'Comic Neue', size: 96, color: '#ff00ff' }); }],
+    ['border', function () { D.setPage({ border: { id: 'x', size: 24 } }); }], ['delete', function () { D.remove(); }], ['undo', function () { PJ.commands.run('edit.undo'); }],
+    ['off page', function () { D.update(null, { x: 5000 }); }], ['print', function () { PJ.commands.run('file.print'); }], ['PNG done', function () { PJ.bus.emit('export:done', { kind: 'png' }); }],
+    ['alert', function () { PJ.ui.alert('A test message.', { icon: 'warning' }); }]]);
+})();
+</script>
+<script src="../js/app.js"></script>
+</body>
+</html>

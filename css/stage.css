@@ -1,0 +1,86 @@
+/*
+ * PaperJam Publisher 2005 : the stage (page editor). Owner: engine.
+ */
+#pj-workspace { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+
+.pj-stage {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); grid-template-rows: 18px minmax(0, 1fr);
+  background: #808080; user-select: none; -webkit-user-select: none;
+}
+.pj-stage.pj-no-rulers { grid-template-columns: 0 minmax(0, 1fr); grid-template-rows: 0 minmax(0, 1fr); }
+.pj-stage.pj-no-rulers .pj-ruler, .pj-stage.pj-no-rulers .pj-ruler-corner { display: none; }
+
+/* ---------- rulers ---------- */
+.pj-ruler-corner { grid-column: 1; grid-row: 1; background: #ece9d8; border-right: 1px solid #aca899; border-bottom: 1px solid #aca899; box-sizing: border-box; }
+.pj-ruler { position: relative; overflow: hidden; background: #ffffff; box-sizing: border-box; }
+.pj-ruler canvas { display: block; position: absolute; left: 0; top: 0; }
+.pj-ruler-h { grid-column: 2; grid-row: 1; border-bottom: 1px solid #aca899; }
+.pj-ruler-v { grid-column: 1; grid-row: 2; border-right: 1px solid #aca899; }
+.pj-ruler-mark { display: none; position: absolute; left: 0; top: 0; pointer-events: none; }
+.pj-ruler-h .pj-ruler-mark { width: 0; height: 100%; border-left: 1px dotted #000000; }
+.pj-ruler-v .pj-ruler-mark { height: 0; width: 100%; border-top: 1px dotted #000000; }
+
+/* ---------- desk and page ---------- */
+.pj-desk { grid-column: 2; grid-row: 2; position: relative; overflow: scroll; background: #808080; outline: none; }
+.pj-desk-inner { position: relative; overflow: hidden; }
+.pj-paper { position: absolute; background: #ffffff; box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45), 0 0 0 1px #000000; box-sizing: content-box; }
+.pj-page-svg { position: absolute; display: block; overflow: visible; }
+.pj-page-svg text { user-select: none; -webkit-user-select: none; }
+.pj-objects > g { cursor: move; }
+.pj-margin-guide { stroke: #5b7cff; stroke-width: 1; stroke-dasharray: 1 2; vector-effect: non-scaling-stroke; shape-rendering: crispEdges; }
+.pj-boundary { stroke: #8c8c8c; stroke-width: 1; stroke-dasharray: 1 2; vector-effect: non-scaling-stroke; shape-rendering: crispEdges; }
+
+/* ---------- selection overlay (never exported) ---------- */
+.pj-overlay { position: absolute; left: 0; top: 0; display: block; pointer-events: none; overflow: visible; }
+.pj-sel-frame { fill: none; stroke: #5a6e8c; stroke-width: 1; stroke-dasharray: 1 2; shape-rendering: crispEdges; }
+.pj-sel-group { stroke: #3a3a3a; stroke-dasharray: 3 2; }
+.pj-sel-item { fill: none; stroke: #4a7fd4; stroke-width: 1; shape-rendering: crispEdges; }
+.pj-edit-frame { stroke: #3a3a3a; stroke-width: 3; stroke-dasharray: 1 1; opacity: 0.65; }
+.pj-handle { fill: #ffffff; stroke: #2b3f5c; stroke-width: 1; pointer-events: all; }
+.pj-handle-hit { fill: #000000; fill-opacity: 0; stroke: none; pointer-events: all; }
+.pj-handle-rot { fill: #2fe02f; stroke: #0b5a0b; }
+.pj-rot-line { stroke: #5a6e8c; stroke-width: 1; }
+.pj-marquee { fill: rgba(49, 106, 197, 0.08); stroke: #000000; stroke-width: 1; stroke-dasharray: 2 2; shape-rendering: crispEdges; }
+.pj-preview { fill: none; stroke: #000000; stroke-width: 1; stroke-dasharray: 3 2; }
+.pj-guide { stroke: #ff2fa0; stroke-width: 1; shape-rendering: crispEdges; }
+
+/* ---------- insert tool ---------- */
+.pj-stage.pj-tool-insert .pj-desk, .pj-stage.pj-tool-insert .pj-desk * { cursor: crosshair !important; }
+
+/* ---------- in-place text editor ---------- */
+.pj-textedit { position: absolute; transform-origin: 0 0; cursor: text; }
+.pj-stage textarea.pj-textedit-area {
+  position: absolute; display: block; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; box-shadow: none;
+  background: transparent; resize: none; overflow: hidden; box-sizing: content-box;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  letter-spacing: normal; word-spacing: normal; text-indent: 0; text-transform: none; font-variant: normal;
+  font-kerning: auto; tab-size: 8; min-height: 0; min-width: 0; cursor: text;
+  user-select: text; -webkit-user-select: text; appearance: none; -webkit-appearance: none;
+}
+
+/* ---------- classic scroll bars for the desk (WebKit and Blink; other browsers keep their own) ---------- */
+.pj-desk { scrollbar-color: #b8cdfb #f3f1ec; }
+@supports selector(::-webkit-scrollbar) {
+  .pj-desk { scrollbar-color: auto; }
+  .pj-desk::-webkit-scrollbar { width: 17px; height: 17px; }
+  .pj-desk::-webkit-scrollbar-track:vertical { background: linear-gradient(to right, #f0eee6, #fdfdfa); }
+  .pj-desk::-webkit-scrollbar-track:horizontal { background: linear-gradient(to bottom, #f0eee6, #fdfdfa); }
+  .pj-desk::-webkit-scrollbar-thumb { border: 1px solid #ffffff; border-radius: 3px; box-shadow: inset 0 0 0 1px #9db5ee; min-width: 20px; min-height: 20px; }
+  .pj-desk::-webkit-scrollbar-thumb:vertical { background: linear-gradient(to right, #cddcfe, #bcd0fc 45%, #a9c1f8); }
+  .pj-desk::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(to bottom, #cddcfe, #bcd0fc 45%, #a9c1f8); }
+  .pj-desk::-webkit-scrollbar-thumb:hover { box-shadow: inset 0 0 0 1px #7f9de8; filter: brightness(1.05); }
+  .pj-desk::-webkit-scrollbar-thumb:active { filter: brightness(0.93); }
+  .pj-desk::-webkit-scrollbar-button {
+    width: 17px; height: 17px; border: 1px solid #ffffff; border-radius: 3px; box-shadow: inset 0 0 0 1px #9db5ee;
+    background-color: #c0d3fc; background-repeat: no-repeat; background-position: center;
+  }
+  .pj-desk::-webkit-scrollbar-button:hover { background-color: #d5e2ff; }
+  .pj-desk::-webkit-scrollbar-button:active { background-color: #9fb9f3; }
+  .pj-desk::-webkit-scrollbar-button:start:increment, .pj-desk::-webkit-scrollbar-button:end:decrement { display: none; }
+  .pj-desk::-webkit-scrollbar-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 5l3.5-3.5L8 5' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  .pj-desk::-webkit-scrollbar-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  .pj-desk::-webkit-scrollbar-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M5 1L1.5 4.500L5 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  .pj-desk::-webkit-scrollbar-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M1 1l3.5 3.5L1 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  .pj-desk::-webkit-scrollbar-corner { background: #ece9d8; }
+}

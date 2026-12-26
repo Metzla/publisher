@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>chrome harness</title>
+<link rel="stylesheet" href="../css/xp.css">
+<style>#pj-workspace{background:#aca899;overflow:hidden}#fake{position:absolute;left:60px;top:30px;width:408px;height:528px;background:#fff;border:1px solid #000;box-shadow:4px 4px 0 #555}#fake svg{width:100%;height:100%}#ed{position:absolute;right:20px;top:20px;width:150px;height:60px;background:#fff;user-select:text}</style></head>
+<body>
+<div id="pj-app"><div id="pj-titlebar"></div><div id="pj-menubar"></div><div id="pj-toolbars"></div>
+<div id="pj-main"><div id="pj-objectbar"></div><div id="pj-taskpane"></div><div id="pj-workspace"><div id="fake"></div><div id="ed" contenteditable="true">fake page text editor</div></div></div>
+<div id="pj-statusbar"></div></div><div id="pj-overlays"></div>
+<script src="../vendor/opentype.min.js"></script>
+<script src="../js/core/pj.js"></script><script src="../js/core/doc.js"></script><script src="../js/core/types.js"></script><script src="../js/core/commands.js"></script>
+<script src="../js/fonts/fonts-data.js"></script><script src="../js/fonts/fonts.js"></script>
+<script src="../js/clipart/school.js"></script>
+<script src="../js/ui/icons.js"></script><script src="../js/ui/ui.js"></script><script src="../js/ui/dialogs.js"></script><script src="../js/ui/chrome.js"></script>
+<script>
+/* Fake engine: two types, some shapes, a tool state, a zoom value, and a few commands. */
+(function () {
+  var U = PJ.util, z = 0.5, tool = 'select';
+  var poly = function (pts) { return function (w, h) { return 'M' + pts.map(function (p) { return p[0] * w + ' ' + p[1] * h; }).join('L') + 'Z'; }; };
+  var ell = function (w, h) { return 'M0 ' + h / 2 + 'A' + w / 2 + ' ' + h / 2 + ' 0 1 1 ' + w + ' ' + h / 2 + 'A' + w / 2 + ' ' + h / 2 + ' 0 1 1 0 ' + h / 2 + 'Z'; };
+  function star(n, k) { var p = []; for (var i = 0; i < n * 2; i++) { var a = Math.PI * i / n - Math.PI / 2, r = i % 2 ? k : 0.5; p.push([0.5 + r * Math.cos(a), 0.5 + r * Math.sin(a)]); } return poly(p); }
+  var L = [['rect', 'Rectangle', 'Basic Shapes', poly([[0, 0], [1, 0], [1, 1], [0, 1]])], ['ellipse', 'Oval', 'Basic Shapes', ell], ['tri', 'Triangle', 'Basic Shapes', poly([[.5, 0], [1, 1], [0, 1]])], ['diamond', 'Diamond', 'Basic Shapes', poly([[.5, 0], [1, .5], [.5, 1], [0, .5]])],
+    ['arrowR', 'Right Arrow', 'Block Arrows', poly([[0, .3], [.6, .3], [.6, 0], [1, .5], [.6, 1], [.6, .7], [0, .7]])], ['s5', '5-Point Star', 'Stars and Banners', star(5, .2)], ['s16', '16-Point Star', 'Stars and Banners', star(16, .36)], ['s8', '8-Point Star', 'Stars and Banners', star(8, .3)]];
+  PJ.shapes = { list: L.map(function (s) { return { id: s[0], name: s[1], group: s[2], path: s[3] }; }), get: function (id) { return PJ.shapes.list.filter(function (s) { return s.id === id; })[0]; } };
+  PJ.types.register('shape', { label: 'AutoShape', props: ['fill', 'stroke', 'shadow', 'text', 'font', 'size', 'color', 'bold', 'italic', 'underline', 'align'], defaults: function () { return { w: 240, h: 150, shape: 'rect', fill: PJ.paint.solid('#ffcc00'), stroke: { color: '#000000', width: 1, dash: 'solid' }, text: 'Bake Sale', font: 'Bangers', size: 36, color: '#800080', align: 'center' }; },
+    render: function (o) { var g = U.svg('g'), p = U.svg('path', { d: PJ.shapes.get(o.shape).path(o.w, o.h), fill: PJ.paint.attr(o.fill, g) }); PJ.paint.stroke(p, o.stroke); g.appendChild(p); return g; } });
+  PJ.types.register('clipart', { label: 'Clip Art', props: ['shadow'], defaults: function () { return { w: 100, h: 100 }; }, render: function () { return null; } });
+  PJ.stage = { zoom: function () { return z; }, setZoom: function (v) { z = typeof v === 'number' ? v : 0.5; PJ.bus.emit('zoom:changed', { zoom: z }); }, tool: function () { return tool; }, setTool: function (t) { tool = t; PJ.bus.emit('tool:changed', { tool: t }); } };
+  var R = PJ.commands.register;
+  R('view.zoom', { label: 'Zoom', run: PJ.stage.setZoom }); R('view.zoomIn', { label: 'Zoom In', icon: 'zoom-in', shortcut: 'Ctrl+=', run: function () { PJ.stage.setZoom(z * 1.25); } }); R('view.zoomPage', { label: 'Whole Page', run: function () { PJ.stage.setZoom('page'); } });
+  var rulers = true; R('view.rulers', { label: 'Rulers', checked: function () { return rulers; }, run: function () { rulers = !rulers; } });
+  R('tool.select', { label: 'Select Objects', run: function () { PJ.stage.setTool('select'); } });
+  R('insert.textBox', { label: 'Text Box', run: function () { PJ.stage.setTool({ insert: { type: 'text' } }); } });
+  R('insert.rect', { label: 'Rectangle', run: function () { PJ.stage.setTool({ insert: { type: 'shape', shape: 'rect' } }); } });
+  R('insert.shape', { label: 'AutoShape', run: function (id) { PJ.doc.add({ type: 'shape', shape: id }); } });
+  function draw() { var p = PJ.doc.page(), s = U.svg('svg', { viewBox: '0 0 ' + p.w + ' ' + p.h }); s.appendChild(U.svg('rect', { width: p.w, height: p.h, fill: PJ.paint.attr(p.fill, s) })); PJ.doc.objects().forEach(function (o) { s.appendChild(PJ.types.render(o)); }); var f = document.getElementById('fake'); f.innerHTML = ''; f.appendChild(s); }
+  PJ.bus.on('doc:changed', draw); PJ.bus.on('app:init', draw);
+  document.getElementById('pj-workspace').addEventListener('mousemove', function (e) { PJ.bus.emit('pointer:move', { x: e.offsetX * 2, y: e.offsetY * 2 }); });
+  PJ.bus.on('app:ready', function () { PJ.ui.taskpane.register('demo', { title: 'Clip Art', render: function (c) { c.textContent = 'demo'; } }); });
+})();
+</script>
+<script src="../js/app.js"></script>
+</body></html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export harness</title>
+<link rel="stylesheet" href="../css/export.css">
+<style>html, body { height: 100%; margin: 0; overflow: hidden; } #pj-app { height: 100%; font: 12px Tahoma, sans-serif; } #pj-workspace svg { height: 80vh; width: auto; border: 1px solid #888; }</style>
+</head>
+<body>
+<div id="pj-app">
+  <p><button onclick="PJ.commands.run('file.exportPNG')">PNG</button>
+  <button onclick="PJ.commands.run('file.exportPDF')">PDF</button>
+  <button onclick="PJ.commands.run('file.print')">Print</button> <span id="pj-statusbar"></span></p>
+  <div id="pj-workspace"></div>
+</div>
+<div id="pj-overlays"></div>
+<script src="../vendor/opentype.min.js"></script>
+<script src="../js/core/pj.js"></script>
+<script src="../js/core/doc.js"></script>
+<script src="../js/core/types.js"></script>
+<script src="../js/core/commands.js"></script>
+<script src="../js/fonts/fonts-data.js"></script>
+<script src="../js/fonts/fonts.js"></script>
+<script src="../js/clipart/school.js"></script>
+<script src="ui-stub.js"></script>
+<script>
+/* A FAKE PJ.render: one test page with everything that can go wrong in an export. */
+(function () {
+  var FONTS = window.TEST_FONTS = ['Bangers', 'Creepster', 'Pacifico'];
+  function raster() {
+    var c = document.createElement('canvas'); c.width = c.height = 40;
+    var x = c.getContext('2d');
+    for (var i = 0; i < 16; i++) { x.fillStyle = (i + (i >> 2)) % 2 ? '#ff00ff' : '#00ff00'; x.fillRect((i % 4) * 10, (i >> 2) * 10, 10, 10); }
+    return c.toDataURL();
+  }
+  var picture = raster();
+  PJ.render = {
+    pageSVG: function (o) {
+      o = o || {};
+      var p = PJ.doc.page(), w = p.w, h = p.h;
+      var s = PJ.util.svg('svg', { width: w, height: h, viewBox: '0 0 ' + w + ' ' + h });
+      s.innerHTML = (o.embedFonts && !window.NO_EMBED ? '<style>' + PJ.fonts.fontFaceCSS(FONTS) + '</style>' : '') +
+        '<defs><linearGradient id="tg"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient></defs>' +
+        '<rect width="' + w + '" height="' + h + '" fill="#ffffff"/>' +
+        '<rect x="0" y="0" width="' + w + '" height="100" fill="url(#tg)"/>' +
+        FONTS.map(function (f, i) { return '<text x="60" y="' + (190 + i * 90) + '" font-size="64" font-family="' + (window.FORCE_FALLBACK ? 'sans-serif' : PJ.util.escapeXML(PJ.fonts.css(f))) + '">Science Fair &amp; ' + i + '</text>'; }).join('') +
+        '<g transform="rotate(30 550 560)"><rect x="470" y="500" width="160" height="120" fill="#ffcc00" stroke="#000" stroke-width="6"/></g>' +
+        '<image x="60" y="450" width="160" height="160" href="' + picture + '"/>' +
+        '<rect x="0" y="' + (h - 20) + '" width="' + w + '" height="20" fill="#008000"/>';
+      var art = new DOMParser().parseFromString(PJ.clipart.get('school-apple').svg, 'image/svg+xml').documentElement;
+      art = document.importNode(art, true);
+      [['x', 250], ['y', 450], ['width', 180], ['height', 180]].forEach(function (a) { art.setAttribute(a[0], a[1]); });
+      s.appendChild(art);
+      return s;
+    },
+    svgString: function (o) { return new XMLSerializer().serializeToString(PJ.render.pageSVG(o)); }
+  };
+  PJ.bus.on('app:ready', function () { document.getElementById('pj-workspace').appendChild(PJ.render.pageSVG()); });
+})();
+</script>
+<script src="../js/export/export.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

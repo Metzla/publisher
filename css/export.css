@@ -1,0 +1,47 @@
+/* PaperJam Publisher 2005 : save dialogs and print. */
+.pj-ex-body { gap: 8px; }
+.pj-ex-name { flex: 1; min-width: 0; }
+.pj-ex-choice { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+.pj-ex-choice input { margin: 0 2px 0 0; }
+.pj-ex-size { color: #444; }
+.pj-ex-note { color: #800000; }
+.pj-ex-note:empty { display: none; }
+
+/* The print copy of the page. On the screen it is out of sight but laid out, thus its pictures are ready. */
+.pj-ex-print {
+  position: fixed;
+  left: -30000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* js/export/export.js adds the paper size in a <style> while a print job runs. */
+@media print {
+  html.pj-ex-printing,
+  html.pj-ex-printing body {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+  }
+  html.pj-ex-printing body > :not(.pj-ex-print) { display: none !important; }
+  html.pj-ex-printing .pj-ex-print {
+    position: static;
+    visibility: visible;
+    overflow: hidden;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html.pj-ex-printing .pj-ex-print > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+}

@@ -34,6 +34,9 @@
     if (e.altKey) parts.push('alt');
     var k = e.key;
     if (!k || k === 'Control' || k === 'Shift' || k === 'Alt' || k === 'Meta') return null;
+    // With Shift held, the bracket keys give '{' and '}': use the physical key.
+    if (e.code === 'BracketLeft') k = '[';
+    if (e.code === 'BracketRight') k = ']';
     if (k === ' ') k = 'space';
     if (k === '+') k = 'plus';
     parts.push(k.toLowerCase());

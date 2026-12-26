@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fills dialogs harness</title>
+<link rel="stylesheet" href="../css/fills.css">
+<style>
+body { font: 11px Tahoma, sans-serif; margin: 10px; background: #ddd; } #page { background: #fff; display: block; margin-top: 8px; }
+.pj-list, .pj-gallery, .pj-sunken { background: #fff; border: 2px inset #ccc; } .pj-tab { display: inline-block; padding: 3px 8px; border: 1px solid #999; } .pj-tab.active { background: #fff; font-weight: bold; }
+.pj-list-item.selected { background: #316ac5; color: #fff; } .pj-gallery-item { border: 2px solid transparent; } .pj-gallery-item.selected { border-color: navy; }
+.pj-col { display: flex; flex-direction: column; gap: 6px; } .pj-tabpage { padding: 10px; border: 1px solid #999; }
+</style></head><body>
+<div id="bar"></div><svg id="page" width="816" height="700"></svg><div id="pj-overlays"></div>
+<script src="../js/core/pj.js"></script><script src="../js/core/doc.js"></script><script src="../js/core/types.js"></script><script src="../js/core/commands.js"></script>
+<script src="ui-stub.js"></script>
+<script src="../js/borders/fills.js"></script><script src="../js/borders/borders.js"></script><script src="../js/borders/border-art.js"></script><script src="../js/borders/dialogs.js"></script>
+<script>
+var U = PJ.util;
+PJ.types.register('shape', { label: 'AutoShape', props: ['fill', 'stroke', 'shadow', 'borderArt'],
+  defaults: function () { return { w: 300, h: 200, fill: { type: 'solid', color: '#99ccff' }, stroke: { color: '#000000', width: 1, dash: 'solid' }, shadow: null }; },
+  render: function (o) {
+    var g = U.svg('g'), r = U.svg('rect', { width: o.w, height: o.h });
+    if (o.shadow) g.appendChild(U.svg('rect', { x: o.shadow.dx, y: o.shadow.dy, width: o.w, height: o.h, fill: o.shadow.color }));
+    r.setAttribute('fill', PJ.paint.attr(o.fill, g)); PJ.paint.stroke(r, o.stroke); g.appendChild(r);
+    if (o.borderArt) g.appendChild(PJ.borders.render(o.borderArt.id, o.w, o.h, o.borderArt.size));
+    return g;
+  } });
+PJ.types.register('plain', { label: 'Clip Art', props: [], render: function () { return null; } });
+function draw() {
+  var s = document.getElementById('page'), p = PJ.doc.page(); s.innerHTML = '';
+  var r = U.svg('rect', { width: p.w, height: p.h }); r.setAttribute('fill', PJ.paint.attr(p.fill, s)); s.appendChild(r);
+  if (p.border) { var b = PJ.borders.render(p.border.id, p.w - 2 * p.border.inset, p.h - 2 * p.border.inset, p.border.size); b.setAttribute('transform', 'translate(' + p.border.inset + ' ' + p.border.inset + ')'); s.appendChild(b); }
+  PJ.doc.objects().forEach(function (o) { var g = PJ.types.render(o); g.addEventListener('mousedown', function (e) { PJ.sel.set(o.id); e.stopPropagation(); }); s.appendChild(g); });
+}
+PJ.bus.on('doc:changed', draw);
+document.getElementById('page').addEventListener('mousedown', function () { PJ.sel.clear(); });
+['format.fillEffects', 'format.pageBackground', 'format.borderArt', 'format.lineStyle', 'format.shadowStyle', 'edit.undo'].forEach(function (id) {
+  document.getElementById('bar').appendChild(U.el('button', { text: PJ.commands.label(id), id: id.split('.')[1], onclick: function () { PJ.commands.run(id, this); } }));
+});
+PJ.doc.add({ type: 'shape', x: 100, y: 120 });
+</script></body></html>

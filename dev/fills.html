@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fills and Border Art harness</title>
+<link rel="stylesheet" href="../css/fills.css">
+<style>
+body { font: 11px Tahoma, Verdana, sans-serif; margin: 10px; background: #f4f4f4; }
+.sheet { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.sheet > div { text-align: center; } .sheet svg { background: #fff; display: block; } h2 { margin: 6px 0; }
+</style></head><body>
+<h1>Contact sheets (dialogs: fills-dialogs.html)</h1>
+<h2>Gradient presets</h2><div class="sheet" id="grads"></div>
+<h2>Patterns</h2><div class="sheet" id="pats"></div>
+<h2>Border Art, 300 x 200, size 24</h2><div class="sheet" id="borders"></div>
+<h2>Size 10</h2><div class="sheet" id="b10"></div>
+<h2>Size 60</h2><div class="sheet" id="b60"></div>
+<h2>Small boxes 60 x 40, size 8, 14 and 80</h2><div class="sheet" id="bsmall"></div>
+<h2>Full page, 816 x 1056</h2><div class="sheet" id="page"></div>
+<script src="../js/core/pj.js"></script><script src="../js/core/doc.js"></script><script src="../js/core/types.js"></script><script src="../js/core/commands.js"></script>
+<script src="ui-stub.js"></script>
+<script src="../js/borders/fills.js"></script><script src="../js/borders/borders.js"></script><script src="../js/borders/border-art.js"></script>
+<script>
+var U = PJ.util, $ = function (id) { return document.getElementById(id); };
+function tile(host, w, h, name, inner, n) { var s = U.svg('svg', { width: w, height: h, viewBox: '0 0 ' + w + ' ' + h }); inner(s); $(host).appendChild(U.el('div', null, [s, name || ''])); }
+function fillRect(s, fill, w, h) { var r = U.svg('rect', { width: w, height: h, stroke: '#888' }); r.setAttribute('fill', PJ.paint.attr(fill, s)); s.appendChild(r); }
+PJ.paint.presets().forEach(function (p) { tile('grads', 130, 90, p.name, function (s) { fillRect(s, p.fill, 130, 90); }); });
+PJ.paint.patterns().forEach(function (p) {
+  tile('pats', 150, 90, p.name, function (s) {
+    fillRect(s, { type: 'pattern', pattern: p.id, fg: '#000000', bg: '#ffffff' }, 75, 90);
+    var g = U.svg('g', { transform: 'translate(75 0)' }); s.appendChild(g); fillRect(g, { type: 'pattern', pattern: p.id, fg: '#ff00a0', bg: '#ffee00' }, 75, 90);
+  });
+});
+function border(host, id, w, h, size, label) { tile(host, w, h, label || PJ.borders.get(id).name, function (s) { s.appendChild(PJ.borders.render(id, w, h, size)); }); }
+PJ.borders.list.forEach(function (b) { border('borders', b.id, 300, 200, 24); });
+PJ.borders.list.forEach(function (b) { border('b10', b.id, 150, 90, 10); });
+PJ.borders.list.forEach(function (b) { border('b60', b.id, 330, 270, 60); });
+['pencils', 'apples', 'chain', 'coupon', 'greek-key', 'flames', 'checkered-flag', 'gold-frame', 'tickets', 'vine'].forEach(function (id) { [8, 14, 80].forEach(function (s) { border('bsmall', id, 60, 40, s, ' '); }); });
+border('page', new URLSearchParams(location.search).get('page') || 'pencils', 816, 1056, 40);
+</script></body></html>
