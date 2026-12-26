@@ -54,8 +54,27 @@
   window.addEventListener('pagehide', function () { if (touched) saveNow(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && touched) saveNow(); });
 
+  /**
+   * On a host page that offers its own Share, Comment, and People buttons (as custom elements),
+   * put them at the right side of the title bar, before the window buttons. They show nothing
+   * where the host does not offer them, and the plain app (no host) never adds them.
+   */
+  function hostButtons() {
+    try {
+      if (!window.claude || !document.getElementById('pj-titlebar')) return;
+      var box = document.createElement('div');
+      box.id = 'pj-hostbar';
+      box.style.cssText = 'position:fixed;top:3px;right:84px;z-index:6;display:flex;gap:4px;align-items:center;' +
+        '--claude-color:#ffffff;--claude-background:transparent;--claude-height:22px;--claude-radius:3px;' +
+        '--claude-font-family:Tahoma,"Segoe UI",Verdana,sans-serif;';
+      ['claude-people', 'claude-comment', 'claude-share'].forEach(function (tag) { box.appendChild(document.createElement(tag)); });
+      document.body.appendChild(box);
+    } catch (e) { /* no host buttons */ }
+  }
+
   function boot() {
     PJ.bus.emit('app:init');
+    hostButtons();
     var fontsReady = (PJ.fonts && PJ.fonts.ready) || Promise.resolve();
     Promise.all([fontsReady, hotDoc()]).then(function (r) {
       PJ.restored = load(r[1]) || restore();
