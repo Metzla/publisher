@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaperJam Publisher 2005</title>
+<!-- CSS: each owner adds files only in its own block -->
+<!-- [css:chrome] -->
+<link rel="stylesheet" href="css/xp.css">
+<!-- [/css:chrome] -->
+<!-- [css:engine] -->
+<link rel="stylesheet" href="css/stage.css">
+<!-- [/css:engine] -->
+<!-- [css:wordart] -->
+<link rel="stylesheet" href="css/wordart.css">
+<!-- [/css:wordart] -->
+<!-- [css:fills] -->
+<link rel="stylesheet" href="css/fills.css">
+<!-- [/css:fills] -->
+<!-- [css:clipartpane] -->
+<link rel="stylesheet" href="css/clipart-pane.css">
+<!-- [/css:clipartpane] -->
+<!-- [css:assistant] -->
+<link rel="stylesheet" href="css/assistant.css">
+<!-- [/css:assistant] -->
+<!-- [css:export] -->
+<link rel="stylesheet" href="css/export.css">
+<!-- [/css:export] -->
+</head>
+<body>
+<!-- Fixed layout slots. The chrome module fills all slots except #pj-workspace (the engine owns that). -->
+<div id="pj-app">
+  <div id="pj-titlebar"></div>
+  <div id="pj-menubar"></div>
+  <div id="pj-toolbars"></div>
+  <div id="pj-main">
+    <div id="pj-objectbar"></div>
+    <div id="pj-taskpane"></div>
+    <div id="pj-workspace"></div>
+  </div>
+  <div id="pj-statusbar"></div>
+</div>
+<div id="pj-overlays"></div>
+
+<!-- Scripts: classic scripts, order matters only for the core. Each owner adds files only in its own block. -->
+<!-- [js:core] -->
+<script src="vendor/opentype.min.js"></script>
+<script src="js/core/pj.js"></script>
+<script src="js/core/doc.js"></script>
+<script src="js/core/types.js"></script>
+<script src="js/core/commands.js"></script>
+<script src="js/fonts/fonts-data.js"></script>
+<script src="js/fonts/fonts.js"></script>
+<!-- [/js:core] -->
+<!-- [js:clipart] -->
+<script src="js/clipart/school.js"></script>
+<script src="js/clipart/sports.js"></script>
+<script src="js/clipart/holidays.js"></script>
+<script src="js/clipart/animals.js"></script>
+<script src="js/clipart/food.js"></script>
+<script src="js/clipart/space.js"></script>
+<!-- [/js:clipart] -->
+<!-- [js:chrome] -->
+<script src="js/ui/ui.js"></script>
+<!-- [/js:chrome] -->
+<!-- [js:engine] -->
+<script src="js/editor/engine.js"></script>
+<!-- [/js:engine] -->
+<!-- [js:wordart] -->
+<script src="js/wordart/wordart.js"></script>
+<!-- [/js:wordart] -->
+<!-- [js:fills] -->
+<script src="js/borders/fills.js"></script>
+<!-- [/js:fills] -->
+<!-- [js:clipartpane] -->
+<script src="js/ui/clipart-pane.js"></script>
+<!-- [/js:clipartpane] -->
+<!-- [js:assistant] -->
+<script src="js/assistant/assistant.js"></script>
+<!-- [/js:assistant] -->
+<!-- [js:export] -->
+<script src="js/export/export.js"></script>
+<!-- [/js:export] -->
+<script src="js/app.js"></script>
+</body>
+</html>

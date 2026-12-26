@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PaperJam font test</title>
+<style>
+  body { margin: 16px; font: 13px Verdana, sans-serif; background: #fff; color: #111; }
+  #status { font-weight: bold; }
+  h2 { font-size: 15px; margin: 14px 0 4px; border-bottom: 2px solid #245edb; color: #245edb; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(700px, 1fr)); gap: 0 24px; }
+  .row { display: flex; align-items: center; gap: 10px; min-height: 40px; overflow: hidden; }
+  .name { flex: 0 0 150px; font-size: 11px; color: #555; }
+  .sample { font-size: 22px; white-space: nowrap; }
+  .failed .name { color: #c00; }
+</style>
+</head>
+<body>
+<h1>PaperJam font test</h1>
+<p id="status">Loading fonts...</p>
+<div id="fonts"></div>
+
+<script src="../vendor/opentype.min.js"></script>
+<script src="../js/fonts/fonts-data.js"></script>
+<script src="../js/fonts/fonts.js"></script>
+<script>
+PJ.fonts.ready.then(function () {
+  var out = document.getElementById('fonts');
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+  PJ.fonts.categories.forEach(function (category) {
+    out.appendChild(el('h2', '', category));
+    var grid = out.appendChild(el('div', 'grid'));
+    PJ.fonts.list.filter(function (f) { return f.category === category; }).forEach(function (f) {
+      var row = grid.appendChild(el('div', f.failed ? 'row failed' : 'row'));
+      row.appendChild(el('span', 'name', f.name + (f.failed ? ' (FAILED)' : '')));
+      var sample = row.appendChild(el('span', 'sample', 'The quick brown fox 0123 PaperJam!'));
+      sample.style.fontFamily = PJ.fonts.css(f.name);
+    });
+  });
+  var bundled = PJ.fonts.list.filter(function (f) { return f.bundled; });
+  var failed = bundled.filter(function (f) { return f.failed; });
+  document.getElementById('status').textContent = bundled.length + ' bundled fonts, ' +
+    failed.length + ' failed, ' + (PJ.fonts.list.length - bundled.length) + ' system fonts.';
+});
+</script>
+</body>
+</html>
