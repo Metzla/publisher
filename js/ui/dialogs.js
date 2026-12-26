@@ -95,7 +95,7 @@
         group('Orientation', [el('label', { class: 'pj-check' }, [rp, 'Portrait']), el('label', { class: 'pj-check' }, [rl, 'Landscape'])]),
         group('Preview', [view, dims])])]),
       buttons: [OK(function () {
-        if (w !== D.page().w || h !== D.page().h) { D.setPage({ w: w, h: h }, { label: 'Page Setup' }); if (PJ.stage && PJ.stage.setZoom) PJ.stage.setZoom('page'); }
+        if (w !== D.page().w || h !== D.page().h) { D.transaction('Page Setup', function () { D.setPage({ w: w, h: h }, { label: 'Page Setup' }); if (D.keepOnPage) D.keepOnPage({ label: 'Page Setup' }); }); if (PJ.stage && PJ.stage.setZoom) PJ.stage.setZoom('page'); }
       }), CANCEL],
       onShow: function () { sync(null, true); var s = list.querySelector('.selected'); if (s) list.scrollTop = Math.max(0, s.offsetTop - 60); inW.focus(); inW.select(); } });
   } });
@@ -103,9 +103,10 @@
   /* =====================================================================================
    * File > Exit
    * ===================================================================================== */
+  function keepsWork() { try { return !!window.localStorage; } catch (e) { return false; } }
   C.register('file.exit', { label: 'Exit', icon: 'exit', run: function () {
     ui.dialog({ title: PJ.APP_NAME, className: 'pj-msgbox', width: 390, body: el('div', { class: 'pj-msg' }, [el('div', { class: 'pj-msg-icon', html: PJ.icons.big.warning }),
-      el('div', { class: 'pj-msg-text' }, [el('div', { text: 'PaperJam Publisher cannot close itself, because it is a web page.' }), el('div', { style: { marginTop: '8px' }, text: 'To exit, close the browser tab. Your page stays in this browser until you come back.' })])]),
+      el('div', { class: 'pj-msg-text' }, [el('div', { text: 'PaperJam Publisher cannot close itself, because it is a web page.' }), el('div', { style: { marginTop: '8px' }, text: 'To exit, close the browser tab. ' + (keepsWork() ? 'Your page stays in this browser until you come back.' : 'Your page cannot be kept in this window, so save it as a picture first.') })])]),
       buttons: [{ label: 'End Now', value: 'end' }, { label: 'Cancel', value: undefined, cancel: true, primary: true }] }).result.then(function (v) {
       if (v !== 'end') return;
       var fill = el('div', { class: 'pj-progress-fill' }), n = 0, timer;
@@ -124,7 +125,7 @@
   C.register('tools.spelling', { label: 'Spelling...', icon: 'spelling', shortcut: 'F7', whileTyping: true, run: function () {
     var words = 0;
     D.objects().forEach(function (o) { if (o.text) words += String(o.text).split(/\s+/).filter(Boolean).length; });
-    if (!words) { ui.alert('The spelling check is complete. There are no words on this page, thus all of them are correct.', { title: 'Spelling' }); return; }
+    if (!words) { ui.alert('The spelling check is complete. There are no words on this page, so all of them are correct.', { title: 'Spelling' }); return; }
     ui.alert('The spelling check is complete. ' + (words === 1 ? '1 word was' : words + ' words were') + ' looked at. Nothing was compared to a dictionary, because the dictionary is on Disc 2. Please ask someone near you to read it before you print 30 copies.', { title: 'Spelling' });
   } });
 
@@ -139,7 +140,7 @@
     ui.dialog({ title: 'About ' + PJ.APP_NAME, width: 430, className: 'pj-about', body: el('div', null, [
       el('div', { class: 'pj-about-banner' }, [logo, el('div', null, [el('div', { class: 'pj-about-name' }, ['PaperJam', el('b', { text: ' Publisher' })]), el('div', { class: 'pj-about-sub', text: 'School and Home Edition 2005' })])]),
       el('div', { class: 'pj-about-text' }, [
-        el('p', { text: PJ.APP_NAME + ' (' + PJ.VERSION + '.2005.0407) SP1' }),
+        el('p', { text: PJ.APP_NAME + ', version 5.0.1440 (Service Pack Lunch)' }),
         el('p', { text: 'This product is licensed to:' }),
         el('div', { class: 'pj-sunken pj-about-lic' }, [el('div', { text: 'Student' }), el('div', { text: 'Computer Lab, Row 3, Seat 4' }), el('div', { text: 'Product ID: 31337-005-0000042-90210' })]),
         el('p', { text: 'Credits: all clip art, borders, and icons are original drawings made for this program. The ' + fonts + ' bundled fonts are the work of their designers, under the SIL Open Font License or the Apache License 2.0 (see js/fonts/LICENSES.md). Font outlines are read with opentype.js (MIT License).' }),
@@ -192,7 +193,7 @@
     drag(field, function (x, y) { hsl[0] = Math.min(x * 360, 359.9); hsl[1] = 1 - y; if (hsl[2] < 0.04 || hsl[2] > 0.96) hsl[2] = 0.5; });
     drag(light, function (x, y) { hsl[2] = 1 - y; });
     boxes.forEach(function (b, i) { b.addEventListener('input', function () { var v = parseInt(b.value, 10); if (isNaN(v)) return; rgb[i] = U.clamp(v, 0, 255); hsl = rgb2hsl(rgb); paint(b); }); });
-    hex.addEventListener('input', function () { var v = hex.value.replace('#', '').length === 6 ? hex2rgb(hex.value) : null; if (v) { rgb = v; hsl = rgb2hsl(rgb); paint(hex); } });
+    hex.addEventListener('input', function () { var v = hex2rgb(hex.value.trim()); if (v) { rgb = v; hsl = rgb2hsl(rgb); paint(hex); } });
     paint();
     function row(label, input) { return el('div', { class: 'pj-cd-row' }, [el('label', { class: 'pj-label', text: label }), input]); }
     return ui.dialog({ title: 'Colors', width: 390, body: el('div', { class: 'pj-cd' }, [

@@ -162,9 +162,10 @@
   var lastFill = null;   // { fill, state } of the last OK, to open again with the same radio buttons
 
   function fillDialog(opts) {
-    var st = lastFill && opts.fill && U.equal(lastFill.fill, opts.fill) ? U.clone(lastFill.state) : readFill(opts.fill);
+    var again = !!(lastFill && opts.fill && U.equal(lastFill.fill, opts.fill));
+    var st = again ? U.clone(lastFill.state) : readFill(opts.fill);
     var original = opts.fill ? U.clone(opts.fill) : null;
-    var tab = st.pattern && st.fill && st.fill.type === 'pattern' ? 'pattern' : 'gradient';
+    var tab = st.pattern && st.fill && st.fill.type === 'pattern' ? 'pattern' : again && st.fill && st.fill.type === 'solid' ? 'tint' : 'gradient';
 
     function useGradient() { if (!st.mode) st.mode = 'one'; st.fill = gradientFill(st); st.variantSet = true; sync(); }
     function usePattern() { if (!st.pattern) st.pattern = P.patterns()[0].id; st.fill = { type: 'pattern', pattern: st.pattern, fg: st.fg, bg: st.bg }; sync(); }
@@ -307,14 +308,21 @@
     return el('span', { class: 'pj-row pj-fx-spin' }, [input, el('span', { text: 'pt' })]);
   }
 
+  /** A picture border fits a text box or a rectangle. Other shapes can not show one. */
+  function borderTargets() { return selWith('borderArt').filter(function (o) { return o.type !== 'shape' || o.shape === 'rect'; }); }
+
   function borderDialog() {
-    var targets = selWith('borderArt'), onPage = S.count() === 0;
+    // No object in the selection can show a picture border (for example a star): the border goes on the page.
+    var targets = borderTargets(), onPage = targets.length === 0;
     var cur = onPage ? D.page().border : (targets.filter(function (o) { return o.borderArt; })[0] || {}).borderArt;
     var st = {
       id: cur ? cur.id : null,
       size: cur ? U.round(cur.size / PT, 1) : 18,
       inset: onPage ? U.round((cur && typeof cur.inset === 'number' ? cur.inset : 24) / PT, 1) : 0
     };
+    // On a small box a thick border would cover the text: keep room in the middle.
+    var maxSize = onPage ? 80 : U.clamp(Math.floor(Math.min.apply(null, targets.map(function (o) { return Math.min(o.w, o.h); })) * 0.3 / PT), 6, 80);
+    if (!cur) st.size = Math.min(st.size, maxSize);
     var changed = false, items = {};
     var preview = el('div', { class: 'pj-sunken pj-fx-bpreview' }), nameLine = el('div', { class: 'pj-label pj-fx-bname' });
 
@@ -383,7 +391,7 @@
     }
 
     var what = onPage ? 'the whole page' : targets.length > 1 ? targets.length + ' selected objects' : 'the selected ' + PJ.types.label(targets[0]);
-    var form = [el('span', { class: 'pj-label', text: 'Border size:' }), spinner(st.size, 4, 80, 1, function (v) { st.size = v; changed = true; drawPreview(); }, 'Border size in points')];
+    var form = [el('span', { class: 'pj-label', text: 'Border size:' }), spinner(st.size, 4, Math.max(maxSize, st.size), 1, function (v) { st.size = v; changed = true; drawPreview(); }, 'Border size in points')];
     if (onPage) form.push(el('span', { class: 'pj-label', text: 'Distance from page edge:' }), spinner(st.inset, 0, 144, 1, function (v) { st.inset = v; changed = true; drawPreview(); }, 'Distance from page edge in points'));
     var body = el('div', { class: 'pj-fx-border' }, [
       el('div', { class: 'pj-col' }, [el('div', { class: 'pj-label', text: 'Available borders:' }), list]),
@@ -396,7 +404,7 @@
         if (!changed) return;
         var size = U.round(st.size * PT, 2);
         if (onPage) D.setPage({ border: st.id ? { id: st.id, size: size, inset: U.round(st.inset * PT, 2) } : null }, { label: 'Border Art' });
-        else S.apply({ borderArt: st.id ? { id: st.id, size: size } : null }, 'Border Art');
+        else D.update(targets.map(function (o) { return o.id; }), { borderArt: st.id ? { id: st.id, size: size } : null }, { label: 'Border Art' });
       } }, { label: 'Cancel', value: false, cancel: true }],
       onShow: function () { reveal(true); try { list.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
     });
@@ -404,7 +412,6 @@
 
   PJ.commands.register('format.borderArt', {
     label: 'Border Art...', icon: 'border-art',
-    enabled: function () { return S.count() === 0 || selWith('borderArt').length > 0; },
     run: borderDialog
   });
 
@@ -508,12 +515,12 @@
     run: function (arg) {
       var cur = first('shadow'), color = (cur && cur.color) || '#808080', opacity = cur && typeof cur.opacity === 'number' ? cur.opacity : 1;
       function apply(sh) { if (pop) pop.close(); PJ.commands.run('format.shadow', sh); }
-      function withColor(c) { apply({ dx: cur ? cur.dx : 5, dy: cur ? cur.dy : 5, color: c, opacity: opacity }); }
+      function withColor(c) { apply(U.assign(cur ? U.clone(cur) : { dx: 5, dy: 5, opacity: 1 }, { color: c })); }   // keeps a WordJam ground shadow
       function tile(dir, dist, word) {
         var dx = dir[1] * dist, dy = dir[2] * dist, s = svgBox(38, 34), k = dist > 6 ? 0.68 : 0.8;
         s.appendChild(U.svg('rect', { x: 10 + dx * k, y: 9 + dy * k, width: 18, height: 16, fill: color }));
         s.appendChild(U.svg('rect', { x: 10, y: 9, width: 18, height: 16, fill: '#ffffff', stroke: '#000000' }));
-        return el('div', { class: 'pj-fx-shtile' + (cur && cur.dx === dx && cur.dy === dy ? ' checked' : ''), title: word + ' shadow, ' + dir[0], role: 'menuitem', onclick: function () { apply({ dx: dx, dy: dy, color: color, opacity: opacity }); } }, [s]);
+        return el('div', { class: 'pj-fx-shtile' + (cur && !cur.mode && cur.dx === dx && cur.dy === dy ? ' checked' : ''), title: word + ' shadow, ' + dir[0], role: 'menuitem', onclick: function () { apply({ dx: dx, dy: dy, color: color, opacity: opacity }); } }, [s]);
       }
       var node = el('div', { class: 'pj-fx-popup pj-fx-shadows' }, [
         el('div', { class: 'pj-fx-popitem pj-fx-center' + (cur ? '' : ' checked'), role: 'menuitem', onclick: function () { apply(null); } }, [el('span', { text: 'No Shadow' })]),

@@ -503,6 +503,7 @@
   };
 
   PJ.commands.register('help.assistant', { label: 'Show Flip the Helper', checked: visible, run: PJ.assistant.toggle });
+  PJ.commands.register('help.ask', { label: 'Ask Flip for Help', shortcut: 'F1', whileTyping: true, run: function () { if (!visible()) show(); menu(); if (balloon) balloon.isMenu = true; } });
   PJ.commands.register('help.tip', { label: 'Tip of the Day', run: tip });
 
   bus.on('app:init', build);

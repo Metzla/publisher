@@ -42,6 +42,7 @@
   var selection = [];
   var past = [], future = [];       // entries: { label, state }
   var gestureBase = null;           // snapshot taken at the first transient change
+  var gestureLabel = null;          // undo label of the open gesture (from the transient change that named one)
   var txDepth = 0, txLabel = null, txChanged = false, txKinds = null;
   var MAX_HISTORY = 100;
   var clipboard = [];
@@ -60,15 +61,27 @@
   /** Call BEFORE a change. Records the undo point (one per transaction). */
   function willChange(label, opts) {
     if (opts && opts.transient) {
-      if (!gestureBase) gestureBase = snapshot();
+      if (!gestureBase) { gestureBase = snapshot(); gestureLabel = null; }
+      if (opts.label) gestureLabel = opts.label;
       return;
     }
     if (txDepth > 0) {
-      if (!txChanged) { pushPast(txLabel || label, gestureBase || snapshot()); gestureBase = null; txChanged = true; }
+      if (!txChanged) { flushGesture(); pushPast(txLabel || label, snapshot()); txChanged = true; }
       return;
     }
-    pushPast(label, gestureBase || snapshot());
-    gestureBase = null;
+    flushGesture();
+    pushPast(label, snapshot());
+  }
+
+  /**
+   * A normal change (or an undo) comes in while a transient gesture is open, for example a format command
+   * while the user types text: the gesture becomes its own undo step first, thus nothing of it is lost.
+   */
+  function flushGesture() {
+    if (!gestureBase) return;
+    var base = gestureBase, label = gestureLabel;
+    gestureBase = null; gestureLabel = null;
+    if (!U.equal(base.doc, doc)) pushPast(label || 'Change', base);
   }
 
   function pushPast(label, state) {
@@ -85,6 +98,13 @@
   function indexOf(id) {
     for (var i = 0; i < doc.objects.length; i++) if (doc.objects[i].id === id) return i;
     return -1;
+  }
+
+  /** Is the center of an object within 12 px of this point? */
+  function centerTaken(cx, cy) {
+    return doc.objects.some(function (q) {
+      return Math.abs(q.x + q.w / 2 - cx) <= 12 && Math.abs(q.y + q.h / 2 - cy) <= 12;
+    });
   }
 
   function toIds(idOrIds) {
@@ -146,6 +166,13 @@
         o.id = o.id && indexOf(o.id) < 0 ? o.id : U.uid(o.type || 'o');
         if (typeof o.w !== 'number') o.w = 200;
         if (typeof o.h !== 'number') o.h = 150;
+        if (typeof o.x !== 'number' && typeof o.y !== 'number') {
+          // the center of the page. If an object is there already, go down and right in steps: a new
+          // object must not hide exactly on top (or below) an old one.
+          var px = Math.round((doc.page.w - o.w) / 2), py = Math.round((doc.page.h - o.h) / 2), step = 0;
+          while (step < 40 && px + 24 + o.w <= doc.page.w && py + 24 + o.h <= doc.page.h && centerTaken(px + o.w / 2, py + o.h / 2)) { px += 24; py += 24; step++; }
+          o.x = px; o.y = py;
+        }
         if (typeof o.x !== 'number') o.x = Math.round((doc.page.w - o.w) / 2);
         if (typeof o.y !== 'number') o.y = Math.round((doc.page.h - o.h) / 2);
         if (typeof opts.index === 'number') doc.objects.splice(opts.index, 0, o); else doc.objects.push(o);
@@ -189,10 +216,10 @@
     /** Finish a transient gesture: makes ONE undo step for all transient changes since the last commit. */
     commit: function (label) {
       if (!gestureBase) return;
-      var base = gestureBase;
-      gestureBase = null;
+      var base = gestureBase, named = gestureLabel;
+      gestureBase = null; gestureLabel = null;
       if (U.equal(base.doc, doc)) return;
-      pushPast(label || 'Change', base);
+      pushPast(label || named || 'Change', base);
       changed('update', selection.slice());
     },
 
@@ -209,6 +236,27 @@
       willChange((opts && opts.label) || 'Page Setup', opts);
       U.assign(doc.page, U.clone(patch));
       changed('page', [], opts);
+    },
+
+    /**
+     * Move objects that hang off the page back onto it (used after the page gets smaller).
+     * An object that is larger than the page is centered on that axis. Sizes do not change.
+     */
+    keepOnPage: function (opts) {
+      var page = doc.page, moves = {};
+      doc.objects.forEach(function (o) {
+        var b = U.bounds(o), dx = 0, dy = 0;
+        if (b.w >= page.w) dx = (page.w - b.w) / 2 - b.x;
+        else if (b.x < 0) dx = -b.x;
+        else if (b.x + b.w > page.w) dx = page.w - (b.x + b.w);
+        if (b.h >= page.h) dy = (page.h - b.h) / 2 - b.y;
+        else if (b.y < 0) dy = -b.y;
+        else if (b.y + b.h > page.h) dy = page.h - (b.y + b.h);
+        if (dx || dy) moves[o.id] = { x: Math.round(o.x + dx), y: Math.round(o.y + dy) };
+      });
+      var ids = Object.keys(moves);
+      if (ids.length) PJ.doc.update(ids, function (o) { return moves[o.id]; }, { label: (opts && opts.label) || 'Move' });
+      return ids.length;
     },
 
     /** Z-order. how: 'front' | 'back' | 'forward' | 'backward' */
@@ -245,7 +293,7 @@
     },
 
     undo: function () {
-      if (gestureBase) PJ.doc.cancel();
+      flushGesture();
       if (!past.length) return false;
       var entry = past.pop();
       future.push({ label: entry.label, state: snapshot() });
@@ -254,6 +302,7 @@
       return true;
     },
     redo: function () {
+      flushGesture();
       if (!future.length) return false;
       var entry = future.pop();
       past.push({ label: entry.label, state: snapshot() });
@@ -261,7 +310,7 @@
       emitHistory();
       return true;
     },
-    canUndo: function () { return past.length > 0; },
+    canUndo: function () { return past.length > 0 || !!gestureBase; },
     canRedo: function () { return future.length > 0; },
 
     /* ---------- clipboard (internal to the app) ---------- */

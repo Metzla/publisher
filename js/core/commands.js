@@ -117,7 +117,17 @@
   R('edit.copy', { label: 'Copy', shortcut: 'Ctrl+C', icon: 'copy', enabled: hasSel, run: function () { D.copy(); } });
   R('edit.paste', { label: 'Paste', shortcut: 'Ctrl+V', icon: 'paste', enabled: D.canPaste, run: function () { D.paste(); } });
   R('edit.duplicate', { label: 'Duplicate', shortcut: 'Ctrl+D', enabled: hasSel, run: function () { D.duplicate(); } });
-  R('edit.delete', { label: 'Delete Object', shortcut: ['Delete', 'Backspace'], icon: 'delete', enabled: hasSel, run: function () { D.remove(); } });
+  R('edit.delete', { label: 'Delete Object', shortcut: 'Delete', icon: 'delete', enabled: hasSel, run: function () { D.remove(); } });
+  // Backspace deletes objects too (it is the Delete key on a Mac keyboard). Exception: one selected box
+  // that has text. There the user most probably wants to correct a typing error, thus it opens the text editor.
+  R('edit.backspace', { label: 'Delete Object', shortcut: 'Backspace', enabled: hasSel, run: function () {
+    var one = S.one();
+    if (one && typeof one.text === 'string' && one.text && one.type !== 'wordart' && PJ.stage && PJ.stage.startTextEdit) {
+      PJ.stage.startTextEdit(one.id, { selectAll: false });
+      return;
+    }
+    D.remove();
+  } });
   R('edit.selectAll', { label: 'Select All', shortcut: 'Ctrl+A', enabled: function () { return D.objects().length > 0; }, run: S.all });
   R('edit.deselect', { label: 'Deselect', shortcut: 'Escape', enabled: hasSel, run: S.clear });
 
@@ -169,9 +179,15 @@
   } });
   R('format.line', { label: 'Line Color', icon: 'line-color', enabled: selHas('stroke'), run: function (arg) {
     // arg: null = no line, '#rrggbb' = change the color only, { color, width, dash } = merge
-    var ids = S.objects().filter(function (o) { return PJ.types.supports(o.type, 'stroke'); }).map(function (o) { return o.id; });
+    var none = arg === null || arg === undefined;
+    var ids = S.objects().filter(function (o) {
+      // "No Line" on a line object would make it invisible: skip line objects for that choice.
+      if (none && (PJ.types.get(o.type) || {}).isLine) return false;
+      return PJ.types.supports(o.type, 'stroke');
+    }).map(function (o) { return o.id; });
+    if (!ids.length) return;
     D.update(ids, function (o) {
-      if (arg === null || arg === undefined) return { stroke: null };
+      if (none) return { stroke: null };
       var cur = o.stroke || { color: '#000000', width: 1, dash: 'solid' };
       var next = typeof arg === 'string' ? { color: arg } : arg;
       return { stroke: PJ.util.assign(PJ.util.clone(cur), next) };

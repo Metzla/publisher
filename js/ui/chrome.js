@@ -338,7 +338,7 @@
         pick: function (v) { if (v === 'page') C.run('view.zoomPage'); else if (v === 'width') C.run('view.zoomWidth'); else C.run('view.zoom', v); },
         typed: function (t) { var n = parseFloat(t); if (n > 0) C.run('view.zoom', U.clamp(n, 10, 800) / 100); } }),
       button('view.zoomOut'), button('view.zoomIn'), sep(),
-      button('help.assistant', { icon: 'help', tip: 'Ask Flip for Help', checked: function () { return false; } })
+      button('help.ask', { icon: 'help' })
     ]));
 
     host.appendChild(toolbar('pj-tb-formatting', 'Formatting', [
@@ -426,8 +426,14 @@
     PJ.bus.on('publication:new', function () { pubNumber++; paint(); });
   }
   function toggleFull() {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () { ui.status('This window is already as big as it gets'); });
+    function no() { ui.status('This window is already as big as it gets'); }
+    try {
+      var root = document.documentElement, p;
+      if (document.fullscreenElement) p = document.exitFullscreen();
+      else if (root.requestFullscreen && document.fullscreenEnabled) p = root.requestFullscreen();
+      else no();
+      if (p && p.catch) p.catch(no);
+    } catch (e) { no(); }
   }
 
   /** Minimize: there is a very empty desktop behind the program. The task bar button brings it back. */
@@ -440,7 +446,10 @@
       return n;
     }
     function large(name) { var i = ui.icon(name); i.firstChild.setAttribute('width', 32); i.firstChild.setAttribute('height', 32); return i; }
-    function restore() { desk.remove(); clearInterval(t); }
+    function restore() { desk.remove(); clearInterval(t); document.removeEventListener('keydown', noKeys, true); }
+    // The page cannot be seen now: a shortcut such as Delete must not change it.
+    function noKeys(e) { if (!document.body.classList.contains('pj-modal-open') && !/^F\d+$/.test(e.key)) { e.stopImmediatePropagation(); if (e.key === 'Enter') restore(); } }
+    document.addEventListener('keydown', noKeys, true);
     var clock = el('span', { class: 'pj-desk-clock' });
     function tick() { clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
     var t = setInterval(tick, 5000);

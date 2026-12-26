@@ -11,7 +11,10 @@
  * Print: the page SVG itself goes to the printer, thus print output is vector.
  *
  * Commands: file.print, file.exportPNG, file.exportPDF.
- * Event: 'export:done' { kind: 'png' | 'pdf' | 'print' }.
+ * Event: 'export:done' { kind: 'png' | 'pdf' | 'print' }, or 'export:failed' { kind } when nothing was saved or printed.
+ *
+ * The app can also run in a sandboxed frame of a host page. There a download link and window.print() do nothing.
+ * Saving then uses the save API of the host (window.claude) if it has one, else the picture opens in a dialog.
  */
 (function () {
   'use strict';
@@ -27,6 +30,21 @@
 
   /** An error with a message that is good enough to show to the user. */
   function plainError(message) { var e = new Error(message); e.plain = true; return e; }
+
+  function inFrame() { try { return window.self !== window.top; } catch (e) { return true; } }
+
+  /** An error that the user already knows about. runJob shows no message for it. */
+  function quietError(statusText) { var e = new Error(statusText); e.quiet = true; return e; }
+
+  // The save API of the host page. The lookup can take long: an export never waits for it.
+  var saver = null;
+  function findSaver() {
+    try {
+      if (!window.claude || typeof window.claude.use !== 'function') return;
+      Promise.resolve(window.claude.use('downloads')).then(function (d) { saver = d && typeof d.save === 'function' ? d : null; }, function () {});
+    } catch (e) { /* no host */ }
+  }
+  PJ.bus.on('app:ready', findSaver);
 
   /** Text that is still being typed on the page must be in the document before we draw it. */
   function finishTyping() {
@@ -291,6 +309,13 @@
     if (j.done) j.done();
   }
 
+  var printStarted = false;
+  function noPrinting() {
+    PJ.ui.alert('Printing is not available in this window. ' + (saver ? 'Use File, Save as PDF or Save as Picture, then open that file and print it.'
+      : 'Use File, Save as Picture, then open the picture and print it.'), { title: 'Print', icon: 'warning' });
+    return quietError('Printing is not available in this window');
+  }
+
   async function print() {
     if (!canExport()) throw plainError('The page cannot be printed right now.');
     if (PJ.fonts && PJ.fonts.ready) await PJ.fonts.ready;
@@ -306,7 +331,13 @@
       await Promise.race([Promise.all(pictures), wait(5000)]);
       await wait(50);
       if (job !== mine) return finished;
-      window.print();
+      printStarted = false;
+      if (inFrame()) {
+        // A sandboxed frame ignores print() without an error. A print window always starts with 'beforeprint'.
+        try { window.print(); } catch (e) { throw noPrinting(); }
+        for (var i = 0; i < 10 && !printStarted; i++) await wait(100);
+        if (!printStarted) throw noPrinting();
+      } else window.print();
     } catch (e) {
       cleanPrint();
       throw e;
@@ -318,6 +349,7 @@
 
   // The Print item in the browser's own menu gives the page too, not a picture of the program window.
   window.addEventListener('beforeprint', function () {
+    printStarted = true;
     if (job || !canExport()) return;
     try { preparePrint(); } catch (e) { console.error('[PJ.exporter] print preparation failed', e); cleanPrint(); }
   });
@@ -341,6 +373,51 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
 
+  /**
+   * Give the finished file to the user: the save API of the host, a normal download, or a picture in a dialog.
+   * makePicture() -> Promise<Blob>, used when the file itself cannot be saved.
+   */
+  async function deliver(blob, filename, makePicture) {
+    if (saver) {
+      try {
+        await saver.save({ filename: filename, data: blob });
+        return;
+      } catch (e) {
+        var code = e && e.code;
+        if (code === 'declined') throw quietError('Not saved');
+        if (code === 'rate_limited') throw plainError('The window is still busy with an earlier save. Wait a moment and try again.');
+        // any other answer: saving does not work here
+      }
+    } else if (!inFrame()) {
+      download(blob, filename);
+      return;
+    }
+    await showPicture(makePicture ? await makePicture() : blob, !!makePicture);
+    throw quietError(makePicture ? 'The PDF was not saved' : 'Right-click the picture to save it');
+  }
+
+  /** The way out when no file can be saved: the browser itself can save a picture. */
+  async function showPicture(blob, isPDF) {
+    var url = await new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = function () { reject(r.error); };
+      r.readAsDataURL(blob);
+    });
+    var img = U.el('img', { class: 'pj-ex-result pj-native-menu', src: url, alt: 'Your page' });
+    // The dialog takes its position from its height, thus the picture must have its size first.
+    try { await img.decode(); } catch (e) { /* it shows when it is ready */ }
+    PJ.ui.dialog({
+      title: 'Your Picture', width: 480, className: 'pj-ex-dialog',
+      body: U.el('div', { class: 'pj-col pj-ex-body' }, [
+        isPDF ? U.el('div', { text: 'The PDF file cannot be saved from this window. Here is your page as a PNG picture instead. You can save it and print it.' }) : null,
+        U.el('b', { text: 'Right-click the picture and choose Save Image As.' }),
+        U.el('div', { class: 'pj-sunken pj-ex-resultbox' }, [img])
+      ]),
+      buttons: [{ label: 'Close', value: true, primary: true, cancel: true }]
+    });
+  }
+
   /** Run one job: no second job at the same time, plain error messages, the event after success. */
   async function runJob(kind, startText, doneText, fn) {
     if (busy) return;
@@ -352,7 +429,9 @@
       status(doneText);
       PJ.bus.emit('export:done', { kind: kind });
     } catch (e) {
-      console.error('[PJ.exporter] ' + kind + ' failed', e);
+      PJ.bus.emit('export:failed', { kind: kind });
+      if (e && e.quiet) { status(e.message); return; }
+      if (!e || !e.plain) console.error('[PJ.exporter] ' + kind + ' failed', e);
       status('Ready');
       var what = { png: 'The picture was not saved.', pdf: 'The PDF was not saved.', print: 'The page was not printed.' }[kind];
       if (PJ.ui) PJ.ui.alert(what + ' ' + (e && e.plain ? e.message : 'Something on the page could not be drawn.'), { icon: 'error' });
@@ -408,7 +487,7 @@
     var o = await saveDialog({ title: 'Save as Picture', ext: '.png', choices: [SCREEN, GOOD, PRINT], dpi: 150, transparent: true });
     if (!o) return;
     await runJob('png', 'Saving picture...', 'Saved ' + o.name + '.png', async function () {
-      download(await toPNGBlob(o), o.name + '.png');
+      await deliver(await toPNGBlob(o), o.name + '.png');
     });
   }
 
@@ -416,7 +495,8 @@
     var o = await saveDialog({ title: 'Save as PDF', ext: '.pdf', choices: [GOOD, PRINT], dpi: 150 });
     if (!o) return;
     await runJob('pdf', 'Saving PDF...', 'Saved ' + o.name + '.pdf', async function () {
-      download(new Blob([await toPDFBytes({ dpi: o.dpi, title: o.name })], { type: 'application/pdf' }), o.name + '.pdf');
+      var pdf = new Blob([await toPDFBytes({ dpi: o.dpi, title: o.name })], { type: 'application/pdf' });
+      await deliver(pdf, o.name + '.pdf', function () { return toPNGBlob({ dpi: o.dpi }); });
     });
   }
 

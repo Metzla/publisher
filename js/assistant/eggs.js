@@ -83,6 +83,8 @@
     jamDone = true;
     // Wait until the real print job is done and no dialog is open.
     var printed = !PJ.exporter, off = PJ.bus.on('export:done', function (d) { if (d && d.kind === 'print') { printed = true; off(); } });
+    // Printing did not work here: no joke about it.
+    var stop = PJ.bus.on('export:failed', function (d) { if (d && d.kind === 'print') { clearInterval(t); off(); stop(); } });
     var calm = 0, started = Date.now();
     var t = setInterval(function () {
       if (Date.now() - started > 120000) { clearInterval(t); off(); return; }

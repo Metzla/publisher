@@ -294,3 +294,29 @@ textarea.pj-input { height: auto; padding: 3px; line-height: 14px; resize: none;
 .pj-desk-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pj-desk-task:hover { background: #5a96ff; }
 .pj-desk-clock { margin-left: auto; height: 30px; padding: 0 14px; line-height: 29px; background: linear-gradient(to bottom, #0c6fd8 0, #3fb0f8 2px, #1290e8 6px, #0f8ce6 24px, #0a62b8 30px); border-left: 1px solid #0a3a90; }
+
+/* ---------- scroll bars in panes, lists, and dialogs: the same as on the desk (css/stage.css) ---------- */
+#pj-taskpane *, #pj-overlays * { scrollbar-color: #b8cdfb #f3f1ec; }
+@supports selector(::-webkit-scrollbar) {
+  #pj-taskpane *, #pj-overlays * { scrollbar-color: auto; }
+  #pj-taskpane *::-webkit-scrollbar, #pj-overlays *::-webkit-scrollbar { width: 17px; height: 17px; }
+  #pj-taskpane *::-webkit-scrollbar-track:vertical, #pj-overlays *::-webkit-scrollbar-track:vertical { background: linear-gradient(to right, #f0eee6, #fdfdfa); }
+  #pj-taskpane *::-webkit-scrollbar-track:horizontal, #pj-overlays *::-webkit-scrollbar-track:horizontal { background: linear-gradient(to bottom, #f0eee6, #fdfdfa); }
+  #pj-taskpane *::-webkit-scrollbar-thumb, #pj-overlays *::-webkit-scrollbar-thumb { border: 1px solid #ffffff; border-radius: 3px; box-shadow: inset 0 0 0 1px #9db5ee; min-width: 20px; min-height: 20px; }
+  #pj-taskpane *::-webkit-scrollbar-thumb:vertical, #pj-overlays *::-webkit-scrollbar-thumb:vertical { background: linear-gradient(to right, #cddcfe, #bcd0fc 45%, #a9c1f8); }
+  #pj-taskpane *::-webkit-scrollbar-thumb:horizontal, #pj-overlays *::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(to bottom, #cddcfe, #bcd0fc 45%, #a9c1f8); }
+  #pj-taskpane *::-webkit-scrollbar-thumb:hover, #pj-overlays *::-webkit-scrollbar-thumb:hover { box-shadow: inset 0 0 0 1px #7f9de8; filter: brightness(1.05); }
+  #pj-taskpane *::-webkit-scrollbar-thumb:active, #pj-overlays *::-webkit-scrollbar-thumb:active { filter: brightness(0.93); }
+  #pj-taskpane *::-webkit-scrollbar-button, #pj-overlays *::-webkit-scrollbar-button {
+    width: 17px; height: 17px; border: 1px solid #ffffff; border-radius: 3px; box-shadow: inset 0 0 0 1px #9db5ee;
+    background-color: #c0d3fc; background-repeat: no-repeat; background-position: center;
+  }
+  #pj-taskpane *::-webkit-scrollbar-button:hover, #pj-overlays *::-webkit-scrollbar-button:hover { background-color: #d5e2ff; }
+  #pj-taskpane *::-webkit-scrollbar-button:active, #pj-overlays *::-webkit-scrollbar-button:active { background-color: #9fb9f3; }
+  #pj-taskpane *::-webkit-scrollbar-button:start:increment, #pj-overlays *::-webkit-scrollbar-button:start:increment, #pj-taskpane *::-webkit-scrollbar-button:end:decrement, #pj-overlays *::-webkit-scrollbar-button:end:decrement { display: none; }
+  #pj-taskpane *::-webkit-scrollbar-button:vertical:decrement, #pj-overlays *::-webkit-scrollbar-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 5l3.5-3.5L8 5' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  #pj-taskpane *::-webkit-scrollbar-button:vertical:increment, #pj-overlays *::-webkit-scrollbar-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  #pj-taskpane *::-webkit-scrollbar-button:horizontal:decrement, #pj-overlays *::-webkit-scrollbar-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M5 1L1.5 4.500L5 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  #pj-taskpane *::-webkit-scrollbar-button:horizontal:increment, #pj-overlays *::-webkit-scrollbar-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M1 1l3.5 3.5L1 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E"); }
+  #pj-taskpane *::-webkit-scrollbar-corner, #pj-overlays *::-webkit-scrollbar-corner { background: #ece9d8; }
+}

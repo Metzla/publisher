@@ -59,7 +59,10 @@ textarea.pj-input.pj-wa-text {
 .pj-wa-shape.checked { background: linear-gradient(to bottom, #ffd58c, #ffad55); border-color: #000080; }
 .pj-wa-pop-name { height: 17px; margin-top: 2px; padding: 2px 4px 0; border-top: 1px solid #c5c5c5; color: #222; white-space: nowrap; overflow: hidden; }
 .pj-wa-pop-row { display: flex; align-items: center; gap: 6px; padding: 3px 4px 2px; }
-.pj-wa-pop-row input[type="range"] { flex: 1; min-width: 0; height: 16px; margin: 0; }
+/* the same slider as in the dialogs */
+.pj-wa-pop-row input[type="range"] { flex: 1; min-width: 0; height: 21px; margin: 0; appearance: none; -webkit-appearance: none; background: linear-gradient(#9d9c99, #9d9c99) center / 100% 1px no-repeat; outline: none; }
+.pj-wa-pop-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 19px; border: 1px solid #778892; border-radius: 2px; background: linear-gradient(to bottom, #21c121 3px, #f6f5f0 3px, #f3f3ef 14px, #21c121 14px); }
+.pj-wa-pop-row input[type="range"]::-moz-range-thumb { width: 9px; height: 17px; border: 1px solid #778892; border-radius: 2px; background: linear-gradient(to bottom, #21c121 3px, #f6f5f0 3px, #f3f3ef 14px, #21c121 14px); }
 .pj-wa-pop-row.disabled { color: #9a9a9a; }
 
 /* ---------- floating toolbar ---------- */

@@ -269,9 +269,20 @@
   add(G, 'star5', '5-Point Star', poly(star(5, 0.4)), [0.3, 0.38, 0.3, 0.3]);
   add(G, 'star6', '6-Point Star', poly(star(6, 0.577)), [0.25, 0.25, 0.25, 0.25]);
   add(G, 'star8', '8-Point Star', poly(star(8, 0.7)), [0.2, 0.2, 0.2, 0.2]);
+  add(G, 'star12', '12-Point Star', poly(star(12, 0.72)), [0.2, 0.2, 0.2, 0.2]);
   add(G, 'burst16', '16-Point Burst', poly(star(16, 0.76)), [0.2, 0.2, 0.2, 0.2]);
   add(G, 'burst24', '24-Point Burst', poly(star(24, 0.82)), [0.18, 0.18, 0.18, 0.18]);
   add(G, 'burst32', '32-Point Burst', poly(star(32, 0.86)), [0.17, 0.17, 0.17, 0.17]);
+  add(G, 'badge', 'Award Seal', function (w, h) {
+    // a scalloped circle: 14 round bumps
+    var b = B(w, h), count = 14, i;
+    function P(i2) { var a = (-90 + i2 * 360 / count) * Math.PI / 180; return [0.5 + 0.44 * Math.cos(a), 0.5 + 0.44 * Math.sin(a)]; }
+    var p0 = P(0);
+    b.m(p0[0], p0[1]);
+    var r = 0.44 * Math.sin(Math.PI / count) * 1.05;
+    for (i = 1; i <= count; i++) { var q = P(i); b.a(r, r, 0, 1, q[0], q[1]); }
+    return b.z().end();
+  }, [0.17, 0.17, 0.17, 0.17]);
   add(G, 'explosion1', 'Explosion 1', poly(explosion([
     [1.0, 0.56, 0.05], [0.78, 0.5, -0.1], [0.95, 0.58, 0.1], [0.82, 0.52, 0], [1.0, 0.55, -0.12], [0.76, 0.5, 0.1],
     [0.92, 0.57, 0], [0.84, 0.5, 0.12], [1.0, 0.56, -0.05], [0.74, 0.5, 0.05], [0.94, 0.58, 0.1], [0.82, 0.52, -0.1]
@@ -306,17 +317,6 @@
     return roundRectPath(0, 0, w, 2 * a, a) + 'M' + n(a) + ' ' + n(2 * a) + 'H' + n(w - a) + 'V' + n(h - 2 * a) + 'H' + n(a) + 'Z' +
       roundRectPath(0, h - 2 * a, w, 2 * a, a);
   }, [0.14, 0.27, 0.14, 0.27]);
-  add(G, 'star12', '12-Point Star', poly(star(12, 0.72)), [0.2, 0.2, 0.2, 0.2]);
-  add(G, 'badge', 'Award Seal', function (w, h) {
-    // a scalloped circle: 14 round bumps
-    var b = B(w, h), count = 14, i;
-    function P(i2) { var a = (-90 + i2 * 360 / count) * Math.PI / 180; return [0.5 + 0.44 * Math.cos(a), 0.5 + 0.44 * Math.sin(a)]; }
-    var p0 = P(0);
-    b.m(p0[0], p0[1]);
-    var r = 0.44 * Math.sin(Math.PI / count) * 1.05;
-    for (i = 1; i <= count; i++) { var q = P(i); b.a(r, r, 0, 1, q[0], q[1]); }
-    return b.z().end();
-  }, [0.17, 0.17, 0.17, 0.17]);
 
   /* =============================== Callouts =============================== */
   G = 'Callouts';

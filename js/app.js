@@ -10,6 +10,34 @@
   var PJ = window.PJ;
   var AUTOSAVE_KEY = 'paperjam.autosave.v1';
 
+  var touched = false;
+
+  function load(json) {
+    if (!json) return false;
+    try { PJ.doc.load(json); return true; } catch (e) { return false; }
+  }
+
+  /**
+   * A host page can reload the app (window.claude.hot) and give back the document that was open.
+   * Promise<document JSON | null>. It waits for the host for a short time only.
+   */
+  function hotDoc() {
+    return new Promise(function (resolve) {
+      var waiting = true;
+      function done(data) {
+        var doc = (data && data.doc) || null;
+        if (waiting) { waiting = false; resolve(doc); }
+        else if (doc && !touched) load(doc);          // late answer: only if the user has not started yet
+      }
+      try {
+        var hot = window.claude && window.claude.hot;
+        if (hot && hot.data && hot.data.doc) done(hot.data);
+        else if (hot && typeof hot.ready === 'function') { hot.ready(done); setTimeout(done, 1500); }
+        else done();
+      } catch (e) { done(); }
+    });
+  }
+
   function restore() {
     try {
       var raw = window.localStorage && localStorage.getItem(AUTOSAVE_KEY);
@@ -18,16 +46,24 @@
     return false;
   }
 
-  var save = PJ.util.debounce(function () {
+  function saveNow() {
     try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(PJ.doc.get())); } catch (e) { /* ignore */ }
-  }, 800);
+  }
+  var save = PJ.util.debounce(saveNow, 800);
+  // Do not lose the last change when the tab closes or goes to the background.
+  window.addEventListener('pagehide', function () { if (touched) saveNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && touched) saveNow(); });
 
   function boot() {
     PJ.bus.emit('app:init');
     var fontsReady = (PJ.fonts && PJ.fonts.ready) || Promise.resolve();
-    fontsReady.then(function () {
-      PJ.restored = restore();
-      PJ.bus.on('doc:changed', function (e) { if (!e.transient) save(); });
+    Promise.all([fontsReady, hotDoc()]).then(function (r) {
+      PJ.restored = load(r[1]) || restore();
+      PJ.bus.on('doc:changed', function (e) { if (!e.transient) { touched = true; save(); } });
+      try {
+        var hot = window.claude && window.claude.hot;
+        if (hot && hot.snapshot) hot.snapshot(function () { return { doc: PJ.doc.toJSON() }; });
+      } catch (e) { /* the host has no reload support */ }
       PJ.bus.emit('app:ready', { restored: PJ.restored });
       document.documentElement.classList.add('pj-ready');
     });

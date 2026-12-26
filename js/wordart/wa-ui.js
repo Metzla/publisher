@@ -154,7 +154,10 @@
         buttons: [
           { label: 'OK', primary: true, value: 'ok', onClick: function () {
             var text = ta.value.replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '');
-            if (!text.trim()) { ta.focus(); return false; }
+            if (!text.trim()) {
+              PJ.ui.alert('Type some text for your WordJam first.', { title: 'WordJam', icon: 'info' }).then(function () { ta.focus(); });
+              return false;
+            }
             return { text: text, font: select.value, bold: bold, italic: italic };
           } },
           { label: 'Cancel', cancel: true, value: null }
@@ -546,6 +549,15 @@
     tb.style.top = Math.round(U.clamp(y, 2, Math.max(2, window.innerHeight - h - 2))) + 'px';
   }
 
+  /** The screen box of the object with its shadow, 3D sides, and rotation handle. */
+  function screenBox(obj) {
+    var b = U.bounds(obj), over = WA.overhang(obj, obj.w, obj.h, 1), a = (obj.rot || 0) * Math.PI / 180;
+    var p = PJ.stage.pageToClient({ x: b.x - over.l, y: b.y - over.t }), q = PJ.stage.pageToClient({ x: b.x + b.w + over.r, y: b.y + b.h + over.b });
+    var hub = PJ.stage.pageToClient({ x: obj.x + obj.w / 2 + Math.sin(a) * obj.h / 2, y: obj.y + obj.h / 2 - Math.cos(a) * obj.h / 2 });
+    var hx = hub.x + Math.sin(a) * 26, hy = hub.y - Math.cos(a) * 26;
+    return { left: Math.min(p.x, hx - 6), top: Math.min(p.y, hy - 6), right: Math.max(q.x, hx + 6), bottom: Math.max(q.y, hy + 6) };
+  }
+
   /** Put the toolbar under the object (or above it when there is no room). */
   function placeNear(obj) {
     var w = tb.offsetWidth || 300, h = tb.offsetHeight || 46;
@@ -555,11 +567,13 @@
     var x = area.left + 24, y = area.top + 24;
     try {
       if (PJ.stage && PJ.stage.pageToClient) {
-        var b = U.bounds(obj), over = WA.overhang(obj, obj.w, obj.h, 1);
-        var a = PJ.stage.pageToClient({ x: b.x, y: b.y + b.h + over.b }), t = PJ.stage.pageToClient({ x: b.x, y: b.y - over.t });
-        if (a && isFinite(a.x) && isFinite(a.y)) {
-          x = a.x; y = a.y + 18;
-          if (y + h > area.bottom - 4 && t && t.y - h - 18 > area.top) y = t.y - h - 18;
+        var s = screenBox(obj);
+        if (isFinite(s.left) && isFinite(s.bottom)) {
+          x = PJ.stage.pageToClient({ x: U.bounds(obj).x, y: 0 }).x; y = s.bottom + 18;
+          if (y + h > area.bottom - 4) {
+            if (s.top - h - 10 > area.top) y = s.top - h - 10;
+            else if (s.right + 14 + w < area.right) { x = s.right + 14; y = Math.max(s.top, area.top) + 40; }
+          }
         }
       }
     } catch (e) { /* keep the default spot */ }
@@ -568,13 +582,12 @@
     place(x, y);
   }
 
-  /** True when the toolbar lies over the box of the object. */
+  /** True when the toolbar lies over the object. */
   function covers(obj) {
     try {
       if (!PJ.stage || !PJ.stage.pageToClient) return false;
-      var b = U.bounds(obj), a = PJ.stage.pageToClient({ x: b.x, y: b.y }), c = PJ.stage.pageToClient({ x: b.x + b.w, y: b.y + b.h });
-      var r = tb.getBoundingClientRect();
-      return r.left < c.x && r.right > a.x && r.top < c.y + 6 && r.bottom > a.y;
+      var s = screenBox(obj), r = tb.getBoundingClientRect();
+      return r.left < s.right && r.right > s.left && r.top < s.bottom + 6 && r.bottom > s.top;
     } catch (e) { return false; }
   }
 

@@ -6,6 +6,8 @@
 .pj-ex-size { color: #444; }
 .pj-ex-note { color: #800000; }
 .pj-ex-note:empty { display: none; }
+.pj-ex-resultbox { padding: 8px; background: #808080; text-align: center; }
+.pj-ex-result { display: inline-block; max-width: 100%; max-height: calc(100vh - 230px); vertical-align: top; }
 
 /* The print copy of the page. On the screen it is out of sight but laid out, thus its pictures are ready. */
 .pj-ex-print {

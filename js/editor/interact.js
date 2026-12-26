@@ -42,6 +42,11 @@
     return m;
   }
   function setCursor(c) { st.desk.style.cursor = c || ''; st.overlay.style.cursor = c || ''; }
+  /** Is the event inside the in-place text editor (and inside the frame of the edited object)? */
+  function inEditor(e) {
+    if (!st.editorEl || !st.editorEl.contains(e.target)) return false;
+    return fn.editorOwns ? fn.editorOwns(e) : true;
+  }
 
   /* =================================================================== pointer down */
   function onDown(e) {
@@ -49,9 +54,14 @@
     var r = st.desk.getBoundingClientRect();
     if (e.clientX - r.left > st.desk.clientWidth || e.clientY - r.top > st.desk.clientHeight) return;   // on a scroll bar
     var editor = st.editorEl;
-    if (editor && editor.contains(e.target)) return;      // the text editor handles its own clicks
+    if (inEditor(e)) return;      // the text editor handles its own clicks
     var handle = handleFrom(e.target);
-    if (st.editing && !(handle && st.tool === 'select')) PJ.stage.stopTextEdit();
+    var target = e.target;
+    if (st.editing && !(handle && st.tool === 'select')) {
+      PJ.stage.stopTextEdit();
+      // the click was on the edge of the editor that hangs out of the object: find what is under it
+      if (editor && editor.contains(target)) target = document.elementFromPoint(e.clientX, e.clientY);
+    }
 
     var active = document.activeElement;
     if (active && active !== document.body && !(editor && editor.contains(active)) && active.blur) active.blur();
@@ -78,13 +88,20 @@
       } else {
         var hx = handle.indexOf('w') >= 0 ? -1 : handle.indexOf('e') >= 0 ? 1 : 0;
         var hy = handle.indexOf('n') >= 0 ? -1 : handle.indexOf('s') >= 0 ? 1 : 0;
+        // the mouse is seldom exactly on the corner (and the handles of a small object stand away from it):
+        // keep that distance during the drag, thus the object does not jump on the first move
+        var fr = sel.length === 1 ? fn.frameOf(sel[0]) : fn.groupFrame(sel);
+        var corner = U.rotatePoint(fr.cx + hx * fr.w / 2, fr.cy + hy * fr.h / 2, fr.cx, fr.cy, fr.rot);
+        var off = U.rotatePoint(pt.x - corner.x, pt.y - corner.y, 0, 0, -fr.rot);
+        if (!hx) off.x = 0;
+        if (!hy) off.y = 0;
         drag = { kind: 'resize', start: start, hx: hx, hy: hy, objs: snapshot(sel), ids: sel.map(function (o) { return o.id; }),
-          bounds: fn.groupBounds(sel),
+          bounds: fn.groupBounds(sel), grab: U.rotatePoint(off.x, off.y, 0, 0, fr.rot),
           keep: sel.some(function (o) { return typeDef(o).keepAspect; }) };
         setCursor(e.target.style.cursor);
       }
     } else {
-      var id = objectIdFrom(e.target);
+      var id = objectIdFrom(target);
       if (id) {
         var collapse = false, toggleOff = false;
         if (multi) {
@@ -154,7 +171,10 @@
   function step(pt, e) {
     switch (drag.kind) {
       case 'move': moveStep(pt, e); break;
-      case 'resize': if (drag.ids.length === 1) resizeOne(pt, e); else resizeGroup(pt, e); break;
+      case 'resize':
+        pt = { x: pt.x - drag.grab.x, y: pt.y - drag.grab.y };
+        if (drag.ids.length === 1) resizeOne(pt, e); else resizeGroup(pt, e);
+        break;
       case 'rotate': rotateStep(pt, e); break;
       case 'endpoint': endpointStep(pt, e); break;
       case 'marquee': marqueeStep(pt); break;
@@ -193,6 +213,13 @@
     }
     if (!snapX) dx = Math.round(dx);
     if (!snapY) dy = Math.round(dy);
+    // a part of the objects stays on the desk (the area that the user can see or scroll to): an object
+    // that goes under the toolbars or past the edge of the desk is lost
+    var bb = drag.bounds, pg = D.page(), keepOn = 16 / st.zoom, deskX = st.pageLeft / st.zoom, deskY = st.pageTop / st.zoom;
+    var cx = U.clamp(dx, keepOn - deskX - (bb.x + bb.w), pg.w + deskX - keepOn - bb.x);
+    var cy = U.clamp(dy, keepOn - deskY - (bb.y + bb.h), pg.h + deskY - keepOn - bb.y);
+    if (cx !== dx) { dx = Math.round(cx); guides = guides.filter(function (g) { return g.x === undefined; }); }
+    if (cy !== dy) { dy = Math.round(cy); guides = guides.filter(function (g) { return g.y === undefined; }); }
     st.guides = guides;
     var objs = drag.objs;
     D.update(drag.ids, function (o) {
@@ -412,7 +439,7 @@
   /* =================================================================== double click, context menu */
   function onDblClick(e) {
     if (st.tool !== 'select') return;
-    if (st.editorEl && st.editorEl.contains(e.target)) return;
+    if (inEditor(e)) return;
     var id = objectIdAt(e.clientX, e.clientY);
     var o = id && D.byId(id);
     if (!o) return;
@@ -423,12 +450,12 @@
 
   function has(cmd) { return PJ.commands.has(cmd); }
   function onContextMenu(e) {
-    if (st.editorEl && st.editorEl.contains(e.target)) return;    // the native menu of the text editor
+    if (inEditor(e)) return;    // the native menu of the text editor
     e.preventDefault();
     if (drag) return;
     if (!PJ.ui || !PJ.ui.menu) return;
     if (st.editing) PJ.stage.stopTextEdit();
-    var id = objectIdFrom(e.target);
+    var id = objectIdFrom(document.contains(e.target) ? e.target : document.elementFromPoint(e.clientX, e.clientY));
     if (!id && handleFrom(e.target)) id = S.get()[0];
     var items;
     if (id) {
@@ -535,8 +562,9 @@
     var page = D.page();
     var sc = Math.min(1, page.w * 0.6 / pic.w, page.h * 0.6 / pic.h);
     var w = Math.max(8, Math.round(pic.w * sc)), h = Math.max(8, Math.round(pic.h * sc));
-    var c = at || { x: page.w / 2, y: page.h / 2 };
-    return D.add({ type: 'image', src: pic.src, x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w: w, h: h }, { label: 'Insert Picture' });
+    var o = { type: 'image', src: pic.src, w: w, h: h };
+    if (at) { o.x = Math.round(at.x - w / 2); o.y = Math.round(at.y - h / 2); }    // no place given: PJ.doc.add finds a free spot near the page center
+    return D.add(o, { label: 'Insert Picture' });
   }
 
   function addPictureFiles(files, at) {
@@ -546,7 +574,7 @@
     return list.reduce(function (chain, file) {
       return chain.then(function (out) {
         return readPicture(file).then(function (pic) {
-          var p = at ? { x: at.x + n * 16, y: at.y + n * 16 } : (n ? { x: D.page().w / 2 + n * 16, y: D.page().h / 2 + n * 16 } : null);
+          var p = at ? { x: at.x + n * 16, y: at.y + n * 16 } : null;
           n++;
           out.push(addPicture(pic, p));
           return out;
@@ -577,8 +605,9 @@
   function addClipArt(artId, at, longSide) {
     if (!PJ.clipart.get(artId)) return null;
     var size = PJ.types.get('clipart').size(artId, longSide || 200), page = D.page();
-    var c = at || { x: page.w / 2, y: page.h / 2 };
-    return D.add({ type: 'clipart', artId: artId, x: Math.round(c.x - size.w / 2), y: Math.round(c.y - size.h / 2), w: size.w, h: size.h }, { label: 'Insert Clip Art' });
+    var o = { type: 'clipart', artId: artId, w: size.w, h: size.h };
+    if (at) { o.x = Math.round(at.x - size.w / 2); o.y = Math.round(at.y - size.h / 2); }
+    return D.add(o, { label: 'Insert Clip Art' });
   }
 
   var CLIP_TYPE = 'application/x-pj-clipart';
@@ -623,7 +652,7 @@
     desk.addEventListener('pointercancel', function () { cancelDrag(); });
     desk.addEventListener('pointerleave', function () { if (!drag) { st.markH.style.display = st.markV.style.display = 'none'; } });
     desk.addEventListener('mousedown', function (e) {
-      if (st.editorEl && st.editorEl.contains(e.target)) return;
+      if (inEditor(e)) return;
       var r = desk.getBoundingClientRect();
       if (e.clientX - r.left > desk.clientWidth || e.clientY - r.top > desk.clientHeight) return;
       e.preventDefault();
@@ -665,7 +694,7 @@
       var s = PJ.shapes.get(id) || PJ.shapes.get('rect');
       PJ.stage.setTool({ insert: { type: 'shape', shape: s.id } });
     } });
-  R('insert.picture', { label: 'Picture from File...', icon: 'picture', run: choosePicture });
+  R('insert.picture', { label: 'Picture From File...', icon: 'picture', run: choosePicture });
 
   R('edit.editText', { label: 'Edit Text', shortcut: 'F2', icon: 'edit-text',
     enabled: function () { return canEditText(S.one()); },

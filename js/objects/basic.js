@@ -54,9 +54,9 @@
         g.appendChild(shadowOpacity(s, sh));
       }
       if (!env.forExport) {
-        // hit area: the whole outline for a filled or labeled shape, only the line for an empty outline
+        // hit area: the whole outline for a filled or labeled shape (and for a very small one), only the line for an empty outline
         g.appendChild(U.svg('path', { d: d, fill: 'none', stroke: 'none', 'stroke-width': Math.max(10, (hasLine ? o.stroke.width : 0) + 8),
-          'pointer-events': hasFill || labeled || env.editing || art ? 'all' : 'stroke' }));
+          'pointer-events': hasFill || labeled || env.editing || art || Math.min(o.w, o.h) < 14 ? 'all' : 'stroke' }));
       }
       var p = U.svg('path', { d: d, fill: paint.attr(o.fill, g) });
       paint.stroke(p, art ? null : o.stroke);
@@ -81,7 +81,9 @@
     var x1 = 0, y1 = 0, x2 = w, y2 = h, back = L * 0.8;
     if (o.arrowStart) { x1 += ux * back; y1 += uy * back; }
     if (o.arrowEnd) { x2 -= ux * back; y2 -= uy * back; }
-    var line = U.svg('line', { x1: U.round(x1, 2), y1: U.round(y1, 2), x2: U.round(x2, 2), y2: U.round(y2, 2), fill: 'none' });
+    // a dash pattern starts at the arrowhead, thus the head never hangs free after a gap
+    var rev = o.arrowEnd, f = U.round;
+    var line = U.svg('line', { x1: f(rev ? x2 : x1, 2), y1: f(rev ? y2 : y1, 2), x2: f(rev ? x1 : x2, 2), y2: f(rev ? y1 : y2, 2), fill: 'none' });
     paint.stroke(line, { color: color, width: sw, dash: st.dash });
     g.appendChild(line);
     function head(tx, ty, dx, dy) {

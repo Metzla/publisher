@@ -93,11 +93,75 @@
     return piece;   // the rest (not yet a full line)
   }
 
+  /**
+   * Text as the page can draw it: line ends are '\n', a tab is four spaces, and the characters that an
+   * XML file can not hold (control characters, half of a surrogate pair) are gone. An exported SVG with
+   * one of those characters is not a valid file.
+   */
+  function clean(text) {
+    return String(text === undefined || text === null ? '' : text)
+      .replace(/\r\n?/g, '\n').replace(/\t/g, '    ')
+      .replace(/[\u0000-\u0009\u000B-\u001F\u007F\uFFFE\uFFFF]/g, '')
+      .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, function (m) { return m.length === 2 ? m : ''; });
+  }
+
+  /*
+   * The line breaks of one paragraph, made by the browser itself (a hidden element with the same CSS as
+   * the in-place editor). The rules of a browser for break places are long (after a slash, between emoji,
+   * inside East Asian text, ...): only the same engine gives the same lines as the editor.
+   */
+  var lineHost = null, lineCache = {}, lineCacheCount = 0;
+  function browserLines(para, font, maxW) {
+    var key = font + '\u0001' + maxW + '\u0001' + para;
+    var hit = lineCache[key];
+    if (hit) return hit;
+    if (!lineHost) {
+      lineHost = U.el('div', { 'aria-hidden': 'true', style: { position: 'absolute', left: '-99999px', top: '0', visibility: 'hidden',
+        pointerEvents: 'none', padding: '0', border: '0', margin: '0', boxSizing: 'content-box', whiteSpace: 'pre-wrap',
+        overflowWrap: 'break-word', wordBreak: 'normal', letterSpacing: 'normal', wordSpacing: 'normal', textIndent: '0',
+        textTransform: 'none', fontVariant: 'normal', fontKerning: 'auto', textAlign: 'left' } });
+    }
+    if (!lineHost.parentNode) document.body.appendChild(lineHost);
+    lineHost.style.font = font;
+    lineHost.style.lineHeight = '1.5';
+    lineHost.style.width = maxW + 'px';
+    lineHost.textContent = para;
+    var node = lineHost.firstChild, range = document.createRange(), out = [], start = 0, top = null;
+    for (var i = 0; i < para.length; i++) {
+      var c = para.charCodeAt(i), pair = c >= 0xD800 && c <= 0xDBFF && i + 1 < para.length;
+      range.setStart(node, i);
+      range.setEnd(node, pair ? i + 2 : i + 1);
+      var rects = range.getClientRects();
+      if (rects.length) {
+        var t = rects[0].top;
+        if (top === null) top = t;
+        else if (t > top + 2) { out.push(para.slice(start, i)); start = i; top = t; }
+      }
+      if (pair) i++;
+    }
+    out.push(para.slice(start));
+    lineHost.textContent = '';
+    if (lineCacheCount > 400) { lineCache = {}; lineCacheCount = 0; }
+    lineCache[key] = out;
+    lineCacheCount++;
+    return out;
+  }
+
   /** Word wrap. Returns lines: { text (no trailing spaces), w, last (last line of a paragraph), gaps } */
   function wrap(text, font, maxW) {
     var lines = [];
     var eps = 0.01;
-    String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n').split('\n').forEach(function (para) {
+    var byBrowser = !!document.body && typeof document.createRange === 'function';
+    clean(text).split('\n').forEach(function (para) {
+      if (byBrowser && para) {
+        var got = null;
+        try { got = browserLines(para, font, maxW); } catch (e) { got = null; }
+        if (got && got.length) {
+          got.forEach(function (s) { lines.push({ text: s, last: false }); });
+          lines[lines.length - 1].last = true;
+          return;
+        }
+      }
       // tokens: runs of spaces, and words (a word can end with a hyphen: a break is allowed after it)
       var tokens = para.match(/[ \t]+|[^ \t-]*[A-Za-z\u00C0-\u024F]-(?=[A-Za-z\u00C0-\u024F])|[^ \t]+/g) || [];
       var line = '', hasWord = false;
@@ -132,7 +196,9 @@
 
   /** Extra padding of the text area: Border Art takes room inside the box. */
   function borderInset(o) {
-    return o.borderArt && o.borderArt.id && PJ.borders ? (o.borderArt.size || 24) : 0;
+    if (!(o.borderArt && o.borderArt.id && PJ.borders)) return 0;
+    // the same limit as PJ.borders.render: the band is never thicker than half of the short side of the box
+    return Math.max(1, Math.min(o.borderArt.size || 24, o.w / 2, o.h / 2));
   }
 
   function rect(o) {
@@ -156,10 +222,19 @@
     return { lines: lines, lineH: m.lineH, baseline: m.baseline, height: lines.length * m.lineH, font: font };
   }
 
-  /** The same underline for the SVG text and for the HTML editor (CSS text). */
-  function underlineCSS(o) {
+  /**
+   * The underline: thickness and distance from the text baseline to the top of the line, in px.
+   * The page draws it as a plain rectangle under each line (the underline of SVG text does not get
+   * thicker with the zoom in all browsers, and a rectangle is safe in every export format).
+   */
+  function underlineBox(o) {
     var px = fontPx(o);
-    return 'text-decoration:underline;text-decoration-thickness:' + U.round(Math.max(1, px / 14), 2) + 'px';
+    return { thick: U.round(Math.max(1, px / 14), 2), offset: U.round(Math.max(1, px / 18), 2) };
+  }
+  /** The same underline for the HTML editor (CSS text). */
+  function underlineCSS(o) {
+    var u = underlineBox(o);
+    return 'text-decoration:underline;text-decoration-thickness:' + u.thick + 'px;text-underline-offset:' + u.offset + 'px;text-decoration-skip-ink:none';
   }
 
   function hasText(o) { return typeof o.text === 'string' && o.text.length > 0; }
@@ -187,23 +262,26 @@
     if (o.flipH || o.flipV) {
       g.setAttribute('transform', 'translate(' + (o.flipH ? o.w : 0) + ' ' + (o.flipV ? o.h : 0) + ') scale(' + (o.flipH ? -1 : 1) + ' ' + (o.flipV ? -1 : 1) + ')');
     }
+    var ul = o.underline ? underlineBox(o) : null;
     for (var i = 0; i < L.lines.length; i++) {
       var ln = L.lines[i];
       if (!ln.text) continue;
       var a = { y: U.round(y0 + i * L.lineH + L.baseline, 2) };
-      if (align === 'center') { a.x = U.round(r.x + r.w / 2, 2); a['text-anchor'] = 'middle'; }
-      else if (align === 'right') { a.x = U.round(r.x + r.w, 2); a['text-anchor'] = 'end'; }
+      var x0 = r.x, wLine = ln.w;        // where the line starts and how wide it is (for the underline)
+      if (align === 'center') { a.x = U.round(r.x + r.w / 2, 2); a['text-anchor'] = 'middle'; x0 = r.x + (r.w - ln.w) / 2; }
+      else if (align === 'right') { a.x = U.round(r.x + r.w, 2); a['text-anchor'] = 'end'; x0 = r.x + r.w - ln.w; }
       else {
         a.x = U.round(r.x, 2);
         if (align === 'justify' && !ln.last && ln.gaps > 0 && ln.w < r.w) {
           a['word-spacing'] = U.round((r.w - ln.w) / ln.gaps, 3);
+          wLine = r.w;
         }
       }
       var t = U.svg('text', a);
       t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
-      if (o.underline) t.setAttribute('style', underlineCSS(o));
       t.textContent = ln.text;
       g.appendChild(t);
+      if (ul) g.appendChild(U.svg('rect', { x: U.round(x0, 2), y: U.round(a.y + ul.offset, 2), width: U.round(wLine, 2), height: ul.thick }));
     }
     return g;
   }
@@ -220,7 +298,8 @@
     underlineCSS: underlineCSS,
     lineHeight: lineHeightOf,
     measure: function (o, text) { return measure(fontCSS(o), text); },
-    clearCache: function () { widths = {}; widthCount = 0; metricsCache = {}; }
+    clean: clean,
+    clearCache: function () { widths = {}; widthCount = 0; metricsCache = {}; lineCache = {}; lineCacheCount = 0; }
   };
 
   /** A copy offset for a hard shadow, in local coordinates: the shadow keeps its page direction when

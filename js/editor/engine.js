@@ -116,7 +116,11 @@
     PJ.stage.el = st.root;
     st.built = true;
 
-    st.desk.addEventListener('scroll', function () { drawRulers(); bus.emit('stage:scroll'); });
+    st.desk.addEventListener('scroll', function () {
+      // (when the view gets wider, the browser first cuts the scroll position: that is not a scroll of the user)
+      if (st.desk.clientWidth === lastW) lastLeft = st.desk.scrollLeft;
+      drawRulers(); bus.emit('stage:scroll');
+    });
     if (window.ResizeObserver) new ResizeObserver(onResize).observe(st.desk);
     else window.addEventListener('resize', onResize);
 
@@ -126,20 +130,26 @@
     bus.emit('stage:built');
   }
 
-  var lastView = '';
+  var lastView = '', lastW = 0, lastLeft = 0;     // the view size and the horizontal scroll position before a resize
   function onResize() {
     var v = viewSize(), key = v.w + 'x' + v.h;
     if (key === lastView) return;
     var first = lastView === '' || lastView === '0x0';
-    lastView = key;
+    var oldW = lastW;
+    lastView = key; lastW = v.w;
     if (st.zoomMode) {
       var z = fitZoom(st.zoomMode);
       if (z !== st.zoom) { st.zoom = z; bus.emit('zoom:changed', { zoom: z }); }
       layout(); center();
     } else {
+      // a fixed zoom: the page point in the middle of the view stays in the middle (the task pane
+      // opens or closes, the window gets wider), thus the page does not jump to one side
+      var midX = first ? null : (lastLeft + oldW / 2 - st.pageLeft) / st.zoom;
       layout();
       if (first) center();
+      else st.desk.scrollLeft = Math.round(st.pageLeft + midX * st.zoom - v.w / 2);
     }
+    lastLeft = st.desk.scrollLeft;
     drawRulers(); drawOverlay();
     bus.emit('stage:layout');
   }
@@ -174,6 +184,7 @@
     st.desk.scrollLeft = Math.round((st.innerW - v.w) / 2);
     if (page.h * st.zoom + 48 > v.h) st.desk.scrollTop = Math.max(0, st.pageTop - 24);
     else st.desk.scrollTop = Math.round((st.innerH - v.h) / 2);
+    lastLeft = st.desk.scrollLeft;
   }
 
   function setZoom(val, anchor) {
@@ -187,11 +198,17 @@
     st.zoom = z; st.zoomMode = mode;
     layout();
     if (mode) center();
-    else {
+    else if (!anchor && PJ.sel.count()) {
+      // a zoom level from the toolbar, the menu, or the keyboard: the selected objects stay in the middle of the view
+      var sb = groupBounds(PJ.sel.objects());
+      st.desk.scrollLeft = Math.round(st.pageLeft + (sb.x + sb.w / 2) * z - v.w / 2);
+      st.desk.scrollTop = Math.round(st.pageTop + (sb.y + sb.h / 2) * z - v.h / 2);
+    } else {
       var after = pageToClient(before);
       st.desk.scrollLeft += after.x - a.x;
       st.desk.scrollTop += after.y - a.y;
     }
+    lastLeft = st.desk.scrollLeft;
     drawRulers(); drawOverlay();
     bus.emit('zoom:changed', { zoom: z });
   }
@@ -415,13 +432,27 @@
     return U.svg('polygon', { points: pts.join(' '), class: cls });
   }
 
+  var HANDLE_BOX = 28;       // the handles of a very small object stand on a box of at least this size (screen px)
+
+  /**
+   * The place of a handle in overlay px. For a very small frame the handles move out, away from the
+   * object: the object itself stays free, thus the user can still pick it and move it.
+   */
+  function handlePoint(f, hx, hy, out) {
+    var z = st.zoom;
+    var ex = Math.max(0, (HANDLE_BOX - f.w * z) / 2), ey = Math.max(0, (HANDLE_BOX - f.h * z) / 2);
+    var p = U.rotatePoint(hx * (f.w / 2 * z + ex), hy * (f.h / 2 * z + ey) - (out || 0), 0, 0, f.rot);
+    var c = toOv({ x: f.cx, y: f.cy });
+    return { x: c.x + p.x, y: c.y + p.y };
+  }
+
   function drawFrame(ov, f, opts) {
     opts = opts || {};
     var z = st.zoom, sw = f.w * z, sh = f.h * z;
     ov.appendChild(framePoly(f, opts.frameClass || 'pj-sel-frame'));
     if (opts.noHandles) return;
     if (!opts.noRotate) {
-      var top = framePoint(f, 0, -1), knob = framePoint(f, 0, -1, 24);
+      var top = framePoint(f, 0, -1), knob = handlePoint(f, 0, -1, 24);
       ov.appendChild(U.svg('line', { x1: px(top.x), y1: px(top.y), x2: px(knob.x), y2: px(knob.y), class: 'pj-rot-line' }));
       addHandle(ov, knob, 'rot', ROTATE_CURSOR, 'pj-handle-rot');
     }
@@ -429,7 +460,7 @@
     if (sw >= 22) list.push([0, -1, 'n'], [0, 1, 's']);
     if (sh >= 22) list.push([-1, 0, 'w'], [1, 0, 'e']);
     list.forEach(function (h) {
-      addHandle(ov, framePoint(f, h[0], h[1]), h[2], handleCursor(h[0], h[1], f.rot));
+      addHandle(ov, handlePoint(f, h[0], h[1]), h[2], handleCursor(h[0], h[1], f.rot));
     });
   }
 
@@ -495,8 +526,7 @@
     st.rulers = !!on;
     if (!st.built) return;
     st.root.classList.toggle('pj-no-rulers', !st.rulers);
-    lastView = '';
-    onResize();
+    onResize();      // the desk has a new size. The scroll position stays (no jump back to the top of the page).
     bus.emit('view:changed', { rulers: st.rulers, boundaries: st.boundaries });
   }
   function setBoundaries(on) {

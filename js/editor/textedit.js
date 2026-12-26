@@ -25,9 +25,11 @@
     if (box) return;
     ta = U.el('textarea', { class: 'pj-textedit-area', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', wrap: 'soft', rows: '1',
       'aria-label': 'Text of the selected object' });
+    ta.style.boxSizing = 'content-box';   // the window style sheet sets border-box on all elements
     box = U.el('div', { class: 'pj-textedit' }, [ta]);
     ta.addEventListener('input', onInput);
     ta.addEventListener('keydown', onKeyDown);
+    ta.addEventListener('paste', onPaste);
     box.addEventListener('pointerdown', function (e) {
       if (e.target !== box) return;
       // a click in the box but not on a text line: put the caret at the end
@@ -52,14 +54,18 @@
     s.height = o.h + 'px';
     s.transform = 'scale(' + z + ') translate(' + o.w / 2 + 'px,' + o.h / 2 + 'px) rotate(' + (o.rot || 0) + 'deg) translate(' + (-o.w / 2) + 'px,' + (-o.h / 2) + 'px)';
     var t = ta.style;
-    t.left = r.x + 'px';
+    // Room around the text lines for the parts of letters that go past the line box (italic letters, script
+    // swashes, long tails): a textarea cuts its content at the padding edge. The text itself does not move.
+    var padX = Math.ceil(T.fontPx(o) * 0.35), padY = Math.ceil(T.fontPx(o) * 0.3);
+    t.padding = padY + 'px ' + padX + 'px';
+    t.left = (r.x - padX) + 'px';
     t.width = r.w + 'px';
     t.fontFamily = T.fontFamily(o);
     t.fontSize = T.fontPx(o) + 'px';
     t.fontWeight = o.bold ? 'bold' : 'normal';
     t.fontStyle = o.italic ? 'italic' : 'normal';
     t.textDecoration = 'none';
-    t.textDecorationThickness = ''; t.textUnderlineOffset = '';
+    t.textDecorationThickness = ''; t.textUnderlineOffset = ''; t.textDecorationSkipInk = '';
     if (o.underline) T.underlineCSS(o).split(';').forEach(function (rule) {
       var kv = rule.split(':');
       t.setProperty(kv[0], kv[1]);
@@ -74,16 +80,48 @@
     var top = r.y;
     if (valign === 'middle') top = r.y + (r.h - L.height) / 2;
     else if (valign === 'bottom') top = r.y + r.h - L.height;
-    t.top = U.round(top, 2) + 'px';
+    t.top = U.round(top - padY, 2) + 'px';
     t.height = '0px';
-    t.height = Math.max(ta.scrollHeight, Math.ceil(L.height)) + 2 + 'px';
+    t.height = Math.max(ta.scrollHeight - 2 * padY, Math.ceil(L.height)) + 2 + 'px';
   }
+
+  /**
+   * Is this mouse event a click for the text editor? The textarea is a little bigger than the object
+   * (see the padding in place()): a click on the part outside the object frame belongs to the page.
+   */
+  function ownsEvent(e) {
+    if (!st.editing || !box || !box.contains(e.target)) return false;
+    var o = current();
+    if (!o || e.target === box) return true;
+    var p = PJ.stage.clientToPage({ x: e.clientX, y: e.clientY });
+    var q = U.rotatePoint(p.x, p.y, o.x + o.w / 2, o.y + o.h / 2, -(o.rot || 0));
+    return q.x >= o.x && q.x <= o.x + o.w && q.y >= o.y && q.y <= o.y + o.h;
+  }
+  fn.editorOwns = ownsEvent;
+
+  // After a pause in the typing, the text so far becomes an undo step. The autosave only keeps finished
+  // steps: without this, a reload of the page in the middle of a long text loses all of it.
+  var commitSoon = U.debounce(function () {
+    if (st.editing && !(PJ.stage.isDragging && PJ.stage.isDragging())) PJ.doc.commit('Typing');
+  }, 1500);
 
   function onInput() {
     var o = current();
     if (!o) return;
-    if ((o.text || '') !== ta.value) PJ.doc.update(o.id, { text: ta.value }, { transient: true });
+    if ((o.text || '') !== ta.value) { PJ.doc.update(o.id, { text: ta.value }, { transient: true, label: 'Typing' }); commitSoon(); }
     else place();
+  }
+
+  /** Text from the clipboard can hold tabs and control characters that the page can not draw: take them out. */
+  function onPaste(e) {
+    var data = e.clipboardData, raw = data ? data.getData('text/plain') : '';
+    if (!raw) return;
+    var text = PJ.textbox.clean(raw);
+    if (text === raw.replace(/\r\n?/g, '\n')) return;      // nothing to repair: the browser does the paste
+    e.preventDefault();
+    var done = false;
+    try { done = document.execCommand('insertText', false, text); } catch (err) { done = false; }   // keeps the undo of the field
+    if (!done) { ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); onInput(); }
   }
 
   function onKeyDown(e) {
@@ -138,7 +176,7 @@
   function stop() {
     if (!st.editing) return;
     var o = current();
-    if (o && (o.text || '') !== ta.value) PJ.doc.update(o.id, { text: ta.value }, { transient: true });
+    if (o && (o.text || '') !== ta.value) PJ.doc.update(o.id, { text: ta.value }, { transient: true, label: 'Typing' });
     var id = close();
     PJ.doc.commit('Typing');
     fn.updateIds([id]);

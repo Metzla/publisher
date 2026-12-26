@@ -30,9 +30,9 @@
 .pj-fx-samplebox { width: 120px; flex: none; }
 .pj-sunken.pj-fx-sample { width: 116px; height: 84px; padding: 0; overflow: hidden; box-sizing: content-box; margin-top: 4px; }
 
-.pj-gallery.pj-fx-patterns { display: flex; flex-wrap: wrap; align-content: flex-start; height: 176px; overflow-y: auto; gap: 2px; margin: 4px 0; padding: 3px; box-sizing: border-box; }
+.pj-gallery.pj-fx-patterns { display: flex; flex-wrap: wrap; align-content: flex-start; height: 190px; overflow-y: auto; gap: 2px; margin: 4px 0; padding: 3px; box-sizing: border-box; }
 .pj-gallery-item.pj-fx-pat { padding: 1px; margin: 0; line-height: 0; flex: none; width: auto; height: auto; }
-.pj-fx-patname { min-height: 14px; margin-bottom: 8px; font-weight: bold; }
+.pj-fx-patname { min-height: 14px; margin-bottom: 4px; font-weight: bold; }
 .pj-fx-patcolors { display: flex; flex-direction: column; gap: 8px; }
 
 .pj-fx-tints { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }

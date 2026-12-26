@@ -158,7 +158,8 @@
       el.setAttribute('stroke', stroke.color || '#000000');
       el.setAttribute('stroke-width', w);
       el.setAttribute('stroke-linejoin', 'round');
-      var dash = { dash: [4 * w, 3 * w], dot: [w, 2 * w], dashdot: [4 * w, 2 * w, w, 2 * w] }[stroke.dash];
+      // 'dot': a dash of almost no length with round caps is a round dot (a longer dash looks like a short dash)
+      var dash = { dash: [4 * w, 3 * w], dot: [0.01, 2 * w], dashdot: [4 * w, 2 * w, w, 2 * w] }[stroke.dash];
       if (dash) el.setAttribute('stroke-dasharray', dash.join(' '));
       if (stroke.dash === 'dot') el.setAttribute('stroke-linecap', 'round');
       return el;

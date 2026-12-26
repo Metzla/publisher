@@ -362,7 +362,7 @@
       sound('ding');
       var n = 0, t = setInterval(function () { win.classList.toggle('inactive', n % 2 === 0); if (++n > 5) { clearInterval(t); win.classList.remove('inactive'); } }, 60);
     });
-    wrap.addEventListener('contextmenu', function (e) { if (!isField(e.target)) e.preventDefault(); });
+    wrap.addEventListener('contextmenu', function (e) { if (!isField(e.target) && !e.target.closest('.pj-native-menu')) e.preventDefault(); });
 
     bar.addEventListener('mousedown', function (e) {
       if (e.button !== 0 || closeX.contains(e.target)) return;
